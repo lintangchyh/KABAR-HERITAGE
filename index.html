@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a4d2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kabar Heritage">
+  <meta name="description" content="Kabar Heritage Surabaya - Portal Netizen Crowdsourcing Monitoring Cagar Budaya Zona Eropa Kota Tua Surabaya">
+  <title>KABAR HERITAGE SURABAYA - Crowdsourcing Monitoring Kota Tua</title>
+
+  <!-- PWA Manifest & App Icons -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS for Vector / Satellite Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Floating Desktop Widescreen Switcher Button -->
+  <button class="view-mode-toggle" id="viewModeToggle" title="Beralih antara tampilan smartphone dan layar lebar">
+    <span>💻</span> Tampilan Layar Lebar
+  </button>
+
+  <div class="app-viewport" id="appViewport">
+    <!-- Phone Mockup Frame -->
+    <div class="phone-frame">
+      
+      <!-- Phone Bezel Notch -->
+      <div class="phone-notch">
+        <div class="notch-camera"></div>
+        <div class="notch-speaker"></div>
+      </div>
+
+      <!-- Phone Top Status Bar -->
+      <div class="phone-status-bar">
+        <span>09:41</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span>5G</span>
+          <span>📶</span>
+          <span>🔋 100%</span>
+        </div>
+      </div>
+
+      <!-- App Header Bar -->
+      <header class="app-header">
+        <div class="header-top">
+          <div class="brand-wrapper">
+            <div class="brand-icon">🏛️</div>
+            <div class="brand-text">
+              <h1>KABAR HERITAGE</h1>
+              <div class="badge-sub">Zona Eropa Kota Lama</div>
+            </div>
+          </div>
+
+          <div class="header-user-pill" id="headerUserPill" title="Buka Profil & Pencapaian Badge">
+            <img class="user-avatar-mini" src="assets/images/avatar_aris.png" alt="Avatar" />
+            <div class="user-points-badge">
+              <span class="pts-val" id="headerUserPtsVal">550 PTS</span>
+              <span class="pts-lbl">Netizen Madya</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- App Scrollable Main Content -->
+      <main class="app-content">
+
+        <!-- PWA Install Banner (auto-appears on mobile Chrome/Safari when not installed) -->
+        <div class="pwa-install-banner" id="pwaInstallBanner">
+          <div class="pwa-install-text">
+            <strong>📲 Pasang sebagai Aplikasi HP</strong>
+            <span id="pwaInstallHint">Buka layar penuh tanpa browser untuk uji coba di smartphone Anda.</span>
+          </div>
+          <button class="btn-pwa-install" id="btnPwaInstall">Pasang</button>
+        </div>
+
+        <!-- ================================================================
+             TAB 1: HERO MAPS ZONA EROPA KOTA TUA
+             ================================================================ -->
+        <section class="tab-pane active" id="tab-map">
+          <!-- CIVIC CLAIM & CROWDSOURCING MISSION STATEMENT -->
+          <div class="hero-civic-card">
+            <span class="civic-tag">🛡️ Crowdsourcing Monitoring Warga</span>
+            <h2 class="civic-headline">Pantau Cagar Budaya Zona Eropa Kota Tua Surabaya</h2>
+            <p class="civic-statement">
+              Situs ini membantu masyarakat mengunggah foto bangunan cagar budaya di Zona Eropa Kota Tua Surabaya untuk 
+              <strong>melaporkan keadaan terkini bangunan, apakah itu rusak, tetap bagus, atau bahkan rubuh</strong>.
+            </p>
+
+            <div class="civic-stats-row">
+              <div class="civic-stat-item">
+                <span class="civic-stat-val">15</span>
+                <span class="civic-stat-lbl">Landmark</span>
+              </div>
+              <div class="civic-stat-item">
+                <span class="civic-stat-val">258+</span>
+                <span class="civic-stat-lbl">Laporan</span>
+              </div>
+              <div class="civic-stat-item">
+                <span class="civic-stat-val">96%</span>
+                <span class="civic-stat-lbl">Presisi</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-section">
+            <div class="map-card-container">
+              <!-- Map Header & Mode Selector -->
+              <div class="map-header-bar">
+                <div class="map-title-wrap">
+                  <span>🗺️</span>
+                  <h3>Peta Interaktif Zona Eropa</h3>
+                </div>
+                <div class="map-mode-selector">
+                  <button class="map-mode-btn active" id="modePemkotBtn">Peta Direktori</button>
+                  <button class="map-mode-btn" id="modeLeafletBtn">Peta Satelit</button>
+                </div>
+              </div>
+
+              <!-- Map Viewport -->
+              <div class="map-viewport-wrapper" id="mapViewport">
+                <!-- Hint Instruction -->
+                <div class="map-instructions-hint">
+                  <span class="pulse-dot"></span>
+                  <span>Sentuh nomor pin bangunan untuk lapor</span>
+                </div>
+
+                <!-- Pemkot Illustrated Map Canvas -->
+                <div class="map-canvas" id="mapCanvas">
+                  <img class="map-image" id="pemkotMapImg" src="assets/images/map_zona_eropa_web.jpg" alt="Peta Resmi Zona Eropa Kota Lama Surabaya Pemkot" />
+                  <!-- Pins injected dynamically by JS -->
+                  <div id="mapPinsContainer"></div>
+                </div>
+
+                <!-- Leaflet Vector Map Viewport -->
+                <div id="leafletMap"></div>
+
+                <!-- Map Floating Zoom Controls -->
+                <div class="map-controls-float">
+                  <button class="map-ctrl-btn" id="mapZoomIn" title="Perbesar Peta">+</button>
+                  <button class="map-ctrl-btn" id="mapZoomOut" title="Perkecil Peta">−</button>
+                  <button class="map-ctrl-btn" id="mapZoomReset" title="Reset Posisi">⟲</button>
+                </div>
+              </div>
+
+              <!-- Building Quick Bottom Drawer -->
+              <div class="building-quick-drawer" id="buildingQuickDrawer">
+                <!-- Injected dynamically by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             TAB 2: KATALOG BANUGNAN & BOX INFORMASI
+             ================================================================ -->
+        <section class="tab-pane" id="tab-catalog">
+          <div class="section-container">
+            <div class="section-title-wrap">
+              <h2 class="section-title"><span>🏛️</span> Landmark & Cagar Budaya</h2>
+              <p class="section-desc">Eksplorasi 15 bangunan bersejarah di Zona Eropa Kota Lama Surabaya</p>
+            </div>
+
+            <!-- Search Bar & Filter Chips -->
+            <div class="search-filter-box">
+              <div class="search-input-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="catalogSearchInput" placeholder="Cari nama bangunan, jalan, atau biro arsitek..." />
+              </div>
+
+              <div class="filter-chips-scroll">
+                <button class="filter-chip active" data-filter="all">Semua (15)</button>
+                <button class="filter-chip" data-filter="terawat">🟢 Tetap Bagus</button>
+                <button class="filter-chip" data-filter="rusak">⚠️ Perlu Pemantauan</button>
+                <button class="filter-chip" data-filter="bank">🏦 Bank & Perdagangan</button>
+              </div>
+            </div>
+
+            <!-- Buildings Grid -->
+            <div class="buildings-grid" id="buildingsGridContainer">
+              <!-- Building cards injected dynamically by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             TAB 3: FORMULIR UNGGAH FOTO & PANDUAN SUDUT FOTO KUNO
+             ================================================================ -->
+        <section class="tab-pane" id="tab-upload">
+          <div class="upload-container">
+            <div class="upload-card-form">
+              <div class="section-title-wrap" style="margin-bottom:16px;">
+                <h2 class="section-title"><span>📸</span> Formulir Unggahan Kondisi</h2>
+                <p class="section-desc">Laporkan keadaan fisik terkini dengan menyamakan sudut arsip foto kuno</p>
+              </div>
+
+              <form id="heritageUploadForm">
+                <!-- 1. Pilihan Bangunan -->
+                <div class="form-group">
+                  <label class="form-label" for="selectBuilding">Pilih Bangunan Cagar Budaya <span class="form-label-hint">(Zona Eropa)</span></label>
+                  <div class="select-building-wrap">
+                    <select id="selectBuilding" required>
+                      <!-- Populated by JS -->
+                    </select>
+                  </div>
+                </div>
+
+                <!-- 2. Modul Panduan Sudut Foto Kuno (Angle Matching & Slider) -->
+                <div class="angle-matching-box">
+                  <div class="angle-box-header">
+                    <div class="angle-box-title">
+                      <span>📐</span> Panduan Sudut Foto Kuno
+                    </div>
+                    <span class="angle-archival-stamp" id="angleArchivalYear">Arsip c. 1928</span>
+                  </div>
+
+                  <!-- Before/After Split Comparison Slider -->
+                  <div class="angle-comparison-container" id="angleComparisonContainer">
+                    <span class="comparison-badge-left">Arsip Kuno (c.1928)</span>
+                    <span class="comparison-badge-right">Foto Terkini Anda</span>
+                    
+                    <!-- Background (Vintage Archival Photo) -->
+                    <img class="comparison-image comparison-before" id="comparisonVintageImg" src="assets/images/buildings/vintage/internatio.jpg" alt="Foto Kuno Bangunan" />
+                    
+                    <!-- Foreground Clip (User Uploaded Photo or Current Photo) -->
+                    <img class="comparison-image comparison-after" id="comparisonModernImg" src="assets/images/buildings/photos/internatio.jpg" alt="Foto Terkini Bangunan" />
+
+                    <!-- Movable Slider Handle -->
+                    <div class="comparison-slider-handle" id="comparisonSliderHandle">
+                      <div class="slider-handle-button">↔</div>
+                    </div>
+                  </div>
+
+                  <!-- Angle Photography Tip Alert -->
+                  <div class="angle-tip-card">
+                    <span class="tip-icon">💡</span>
+                    <div class="tip-text" id="angleTipText">
+                      <strong>Panduan Sudut:</strong> Berdirilah di seberang trotoar jalan untuk menangkap seluruh tinggi fasad utama simetris seperti pada foto arsip kuno.
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Unggah Foto Terkini -->
+                <div class="form-group">
+                  <label class="form-label">Unggah Foto Kondisi Fisik Terkini <span class="form-label-hint">(Kamera / File)</span></label>
+                  
+                  <div class="upload-dropzone" id="uploadDropzone">
+                    <input type="file" id="reportPhotoInput" accept="image/*" />
+                    <div class="dropzone-icon">📷</div>
+                    <div class="dropzone-text">Sentuh untuk Buka Kamera / Pilih Galeri</div>
+                    <div class="dropzone-sub">Format JPG/PNG hingga 15MB • GPS otomatis terdeteksi</div>
+                  </div>
+
+                  <!-- Quick Testing Sample Buttons -->
+                  <div class="sample-presets-bar">
+                    <span class="sample-presets-title">Coba Cepat Sampel Foto Pengamatan:</span>
+                    <div class="sample-btn-group">
+                      <button type="button" class="btn-sample" id="sampleGoodBtn">🟢 Sampel: Terawat Baik</button>
+                      <button type="button" class="btn-sample" id="sampleLightBtn">🟡 Sampel: Lumut & Cat Lapuk</button>
+                      <button type="button" class="btn-sample" id="sampleCriticalBtn">🔴 Sampel: Dinding Retak / Kritis</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. Pilihan Keadaan Fisik Bangunan -->
+                <div class="form-group">
+                  <label class="form-label">Keadaan Fisik Terkini Bangunan</label>
+                  <div class="condition-options-grid">
+                    
+                    <label class="condition-radio-label checked">
+                      <input type="radio" name="buildingCondition" value="bagus" checked />
+                      <div class="cond-info-text">
+                        <span class="cond-info-title">🟢 Tetap Bagus & Terawat</span>
+                        <span class="cond-info-sub">Struktur utuh, cat bersih, terawat sesuai kaidah cagar budaya.</span>
+                      </div>
+                    </label>
+
+                    <label class="condition-radio-label">
+                      <input type="radio" name="buildingCondition" value="rusak_ringan" />
+                      <div class="cond-info-text">
+                        <span class="cond-info-title">🟡 Rusak Ringan (Cat Lapuk / Lumut)</span>
+                        <span class="cond-info-sub">Cat mengelupas, ada lumut atau kotoran, retakan halus tanpa bahaya runtuh.</span>
+                      </div>
+                    </label>
+
+                    <label class="condition-radio-label">
+                      <input type="radio" name="buildingCondition" value="rusak_sedang" />
+                      <div class="cond-info-text">
+                        <span class="cond-info-title">🟠 Butuh Restorasi Segera</span>
+                        <span class="cond-info-sub">Kanopi atau kusen kayu lapuk, talang bocor, retak dinding terlihat jelas.</span>
+                      </div>
+                    </label>
+
+                    <label class="condition-radio-label">
+                      <input type="radio" name="buildingCondition" value="kritis" />
+                      <div class="cond-info-text">
+                        <span class="cond-info-title">🔴 Kondisi Kritis / Rubuh Sebagian</span>
+                        <span class="cond-info-sub">Struktur miring, atap ambrol, bagian dinding runtuh atau terancam roboh.</span>
+                      </div>
+                    </label>
+
+                    <label class="condition-radio-label">
+                      <input type="radio" name="buildingCondition" value="vandalisme" />
+                      <div class="cond-info-text">
+                        <span class="cond-info-title">⚠️ Ada Vandalisme / Modifikasi Liar</span>
+                        <span class="cond-info-sub">Terdapat coretan grafiti atau penambahan struktur yang merusak keaslian cagar budaya.</span>
+                      </div>
+                    </label>
+
+                  </div>
+                </div>
+
+                <!-- 5. Caption & Catatan Pengamatan Informasi -->
+                <div class="form-group">
+                  <label class="form-label" for="reportCaptionInput">Caption & Catatan Pengamatan Lapangan</label>
+                  <div class="form-caption-wrap">
+                    <textarea id="reportCaptionInput" placeholder="Tuliskan detail kondisi yang Anda amati: bagian mana yang rusak/terawat, waktu pengamatan, atau perubahan fisik dibanding foto kuno..." required></textarea>
+                  </div>
+                  
+                  <!-- Suggestion Quick Chips -->
+                  <div class="caption-chips-row">
+                    <span class="caption-chip">+ Cat fasad terawat bersih</span>
+                    <span class="caption-chip">+ Dinding timur berlumut</span>
+                    <span class="caption-chip">+ Retakan terlihat pada pilar</span>
+                    <span class="caption-chip">+ Pintu kayu jati asli masih kokoh</span>
+                  </div>
+                </div>
+
+                <!-- 6. Komitmen & Submit -->
+                <div class="form-checkbox-row">
+                  <input type="checkbox" id="commitCheck" required checked />
+                  <label for="commitCheck">
+                    Saya menyatakan laporan dan foto ini adalah pengamatan nyata terkini di Zona Eropa Kota Lama Surabaya untuk mendukung pelestarian cagar budaya.
+                  </label>
+                </div>
+
+                <button type="submit" class="btn-submit-upload" id="submitReportBtn">
+                  <span>🚀</span> Kirim Laporan & Raih +50 Poin Heritage
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             TAB 4: STATUS UNGGAHAN & PIPELINE VERIFIKASI (POIN REWARD)
+             ================================================================ -->
+        <section class="tab-pane" id="tab-tracker">
+          <div class="status-tracker-container">
+            <div class="section-title-wrap">
+              <h2 class="section-title"><span>📋</span> Status Laporan & Poin</h2>
+              <p class="section-desc">Pantau alur verifikasi 4 tahapan laporan Anda menuju Galeri Utama</p>
+            </div>
+
+            <!-- Pipeline 4 Stages Explainer Card -->
+            <div class="pipeline-explainer-card">
+              <div style="font-size:12px;font-weight:700;color:var(--primary-dark);margin-bottom:8px;">
+                Alur Tahapan Verifikasi Cagar Budaya:
+              </div>
+
+              <div class="pipeline-steps-timeline">
+                <div class="timeline-step completed">
+                  <div class="step-circle">1</div>
+                  <div class="step-label">Foto Terupload</div>
+                  <span class="step-pts">+50 Poin</span>
+                </div>
+                <div class="timeline-step active">
+                  <div class="step-circle">2</div>
+                  <div class="step-label">Review TACB</div>
+                  <span class="step-pts">+50 Poin</span>
+                </div>
+                <div class="timeline-step">
+                  <div class="step-circle">3</div>
+                  <div class="step-label">Terverifikasi</div>
+                  <span class="step-pts">+50 Poin</span>
+                </div>
+                <div class="timeline-step">
+                  <div class="step-circle">4</div>
+                  <div class="step-label">Galeri Utama</div>
+                  <span class="step-pts">+50 Poin</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Sync Pemkot DISBUDPORAPAR Status Box -->
+            <div class="simulator-box" style="background:#ecfdf5;border-color:#a7f3d0;">
+              <div class="simulator-text" style="color:#065f46;">
+                <strong>🟢 Sinkronisasi Live DISBUDPORAPAR:</strong> Status verifikasi, Galeri Utama &amp; penambahan poin otomatis terbarui saat diverifikasi oleh Pemkot Surabaya.
+              </div>
+              <a href="admin-disbudporapar.html" target="_blank" rel="noopener" class="btn-simulate-review" style="background:var(--primary-color);text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+                🏛️ Portal Pemkot ↗
+              </a>
+            </div>
+
+            <!-- List of Submissions -->
+            <div class="submissions-list" id="submissionsListContainer">
+              <!-- Injected dynamically by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             TAB 5: AKUN NETIZEN, POIN & BADGES PENCAPAIAN
+             ================================================================ -->
+        <section class="tab-pane" id="tab-profile">
+          <div class="profile-container">
+            
+            <!-- Netizen Profile Card -->
+            <div class="netizen-profile-card">
+              <div class="profile-top-row">
+                <img class="profile-avatar-big" src="assets/images/avatar_aris.png" alt="Avatar Aris" />
+                <div class="profile-user-info">
+                  <h2 id="profileUserName">Bung Aris Suroboyo</h2>
+                  <div class="user-handle">@arisheritage_sby • Kota Surabaya</div>
+                  <span class="user-rank-title" id="profileUserRank">Level 3 - Penjaga Jejak Kolonial</span>
+                </div>
+              </div>
+
+              <!-- Poin Heritage Meter Bar -->
+              <div class="profile-points-meter">
+                <div class="meter-label-row">
+                  <span>Poin Heritage Terkumpul:</span>
+                  <span class="pts-current" id="profilePtsCurrent">550 PTS</span>
+                </div>
+                <div class="meter-bar-track">
+                  <div class="meter-bar-fill" id="profileMeterFill" style="width: 73%;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;margin-top:4px;opacity:0.85;">
+                  <span>Level 3 (Madya)</span>
+                  <span>Target Level 4: <strong id="profilePtsNext">750 PTS</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="profile-stats-grid">
+              <div class="pstat-card">
+                <span class="pstat-val" id="pstatReports">5</span>
+                <span class="pstat-lbl">Laporan</span>
+              </div>
+              <div class="pstat-card">
+                <span class="pstat-val" id="pstatVerified">4</span>
+                <span class="pstat-lbl">Terverifikasi</span>
+              </div>
+              <div class="pstat-card">
+                <span class="pstat-val" id="pstatPoints">550</span>
+                <span class="pstat-lbl">Poin</span>
+              </div>
+            </div>
+
+            <!-- Shortcut Banner to Redeem Page -->
+            <div class="profile-redeem-banner" onclick="switchTab('redeem')">
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#92400e;">🎁 Tukar Poin Heritage Anda!</div>
+                <div style="font-size:11px;color:#78350f;">Tiket Perahu Kalimas, THP Kenjeran, Mangrove & Diskon 25% SKG</div>
+              </div>
+              <span style="font-size:18px;font-weight:800;color:#b45309;">➔</span>
+            </div>
+
+            <!-- Monitored Buildings Completion Bar -->
+            <div class="monitored-progress-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <h4 style="font-size:13px;font-weight:700;color:var(--primary-dark);">Bangunan yang Telah Anda Pantau</h4>
+                <span style="font-size:11px;font-weight:bold;color:var(--secondary-color);" id="monitoredCountDisplay">5 dari 15 Bangunan (33%)</span>
+              </div>
+              <p style="font-size:11px;color:#64748b;margin-bottom:8px;">Pantau seluruh 15 bangunan di Zona Eropa untuk membuka badge legendaris Penjaga Kota Tua!</p>
+              
+              <div class="monitored-chip-grid" id="monitoredBuildingsChips">
+                <!-- Injected dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- Badges Showcase Section -->
+            <div class="badges-section">
+              <div class="section-title-wrap" style="margin-bottom:12px;">
+                <h3 class="section-title" style="font-size:16px;"><span>🏅</span> Koleksi Badge Pencapaian Netizen</h3>
+                <p class="section-desc">Raih badge dengan mengunggah foto cagar budaya dan presisi sudut arsip kuno</p>
+              </div>
+
+              <div class="badges-grid" id="badgesGridContainer">
+                <!-- Badges injected dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- Reset Demo Data Option -->
+            <div style="text-align:center;margin-top:20px;padding-bottom:10px;">
+              <button onclick="resetDemoData()" style="background:transparent;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer;">
+                🔄 Reset Data Simulasi ke Pengaturan Awal
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================================================================
+             TAB 6: REDEEM POIN HERITAGE & E-VOUCHER WISATA SURABAYA
+             ================================================================ -->
+        <section class="tab-pane" id="tab-redeem">
+          <div class="redeem-container">
+            <div class="section-title-wrap">
+              <h2 class="section-title"><span>🎁</span> Tukar Poin Heritage</h2>
+              <p class="section-desc">Tukarkan poin pelestarian cagar budaya Anda dengan tiket wisata & voucher UMKM khas Surabaya</p>
+            </div>
+
+            <!-- Wallet Poin Card -->
+            <div class="redeem-wallet-card">
+              <div class="wallet-top-row">
+                <div>
+                  <div class="wallet-balance-label">Saldo Poin Heritage Anda</div>
+                  <div class="wallet-balance-val" id="redeemWalletBalance">550 PTS</div>
+                </div>
+                <div class="wallet-voucher-pill" id="redeemVoucherCountPill">🎟️ 0 Voucher</div>
+              </div>
+
+              <div class="wallet-demo-bar">
+                <div class="wallet-demo-text">
+                  <strong>Mode Uji Coba Redeem:</strong> Tambah poin demo instan untuk mencoba penukaran tiket 3.000 – 10.000 PTS.
+                </div>
+                <button class="btn-demo-topup" onclick="addDemoPoints(3000)">
+                  +3.000 PTS
+                </button>
+              </div>
+            </div>
+
+            <!-- Tier Filter Chips -->
+            <div class="redeem-filter-row">
+              <button class="redeem-filter-chip active" data-tier="all">Semua Reward (4)</button>
+              <button class="redeem-filter-chip" data-tier="3000">⛵ 3.000 PTS</button>
+              <button class="redeem-filter-chip" data-tier="5000">🌿 5.000 PTS</button>
+              <button class="redeem-filter-chip" data-tier="10000">🛍️ 10.000 PTS</button>
+            </div>
+
+            <!-- Rewards Catalog Grid -->
+            <div class="rewards-grid" id="rewardsGridContainer">
+              <!-- Injected dynamically by JS -->
+            </div>
+
+            <!-- My Redeemed Vouchers -->
+            <div class="my-vouchers-section">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="font-size:14px;font-weight:800;color:var(--primary-dark);">🎟️ E-Voucher & Tiket Saya</h3>
+                <span style="font-size:11px;color:var(--text-muted);" id="myVouchersCountLabel">0 Aktif</span>
+              </div>
+              <div id="myVouchersList">
+                <!-- Injected dynamically by JS -->
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Bottom Smartphone App Navigation Bar -->
+      <nav class="bottom-app-nav">
+        <button class="nav-item-btn active" data-tab="map">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">Peta</span>
+        </button>
+
+        <button class="nav-item-btn" data-tab="catalog">
+          <span class="nav-icon">🏛️</span>
+          <span class="nav-label">Direktori</span>
+        </button>
+
+        <button class="nav-item-btn" data-tab="upload">
+          <span class="nav-icon">📸</span>
+          <span class="nav-label">Lapor</span>
+          <span class="nav-badge-pill">+50</span>
+        </button>
+
+        <button class="nav-item-btn" data-tab="tracker">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">Status</span>
+        </button>
+
+        <button class="nav-item-btn" data-tab="redeem">
+          <span class="nav-icon">🎁</span>
+          <span class="nav-label">Tukar</span>
+        </button>
+
+        <button class="nav-item-btn" data-tab="profile">
+          <span class="nav-icon">👤</span>
+          <span class="nav-label">Profil</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- CELEBRATION POINT POPUP MODAL -->
+  <div class="modal-overlay" id="celebrationModal">
+    <div class="modal-content-box celebration-modal">
+      <div class="celebration-icon">🎉</div>
+      <h3 class="celebration-title">Laporan Diterima!</h3>
+      <div class="celebration-points-badge" id="celebPointsEarned">+50 PTS</div>
+      <p class="celebration-desc">
+        Foto pemantauan untuk <strong id="celebBuildingName">Gedung Internatio</strong> berhasil diunggah ke sistem crowdsourcing dengan ID <span id="celebSubId" style="font-family:monospace;font-weight:bold;">#SUB-SBY-800</span>.
+        Laporan Anda kini memasuki <strong>Tahap 2: Sedang Direview oleh Tim Ahli Cagar Budaya (TACB)</strong>.
+      </p>
+      <button class="btn-celebration-done" onclick="closeCelebrationModal()">
+        Lihat Status Laporan di Timeline ➔
+      </button>
+    </div>
+  </div>
+
+  <!-- BUILDING DETAIL ARCHIVE MODAL -->
+  <div class="modal-overlay" id="buildingDetailModal">
+    <div class="modal-content-box">
+      <button class="modal-close-btn" onclick="closeBuildingDetailModal()">✕</button>
+      <div id="buildingModalBody">
+        <!-- Injected dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- E-VOUCHER TICKET MODAL -->
+  <div class="modal-overlay" id="evoucherModal">
+    <div class="modal-content-box evoucher-ticket">
+      <button class="modal-close-btn" onclick="closeEvoucherModal()" style="background:rgba(255,255,255,0.2);color:#fff;">✕</button>
+      <div id="evoucherModalBody">
+        <!-- Injected dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notifications -->
+  <div class="app-toast-container" id="appToastContainer"></div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

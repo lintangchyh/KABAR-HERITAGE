@@ -1,0 +1,12 @@
+# OS & temp files
+.DS_Store
+Thumbs.db
+*.ps1
+
+# Raw source assets not needed for GitHub Pages deployment
+DATA PEMKOT MAP DAN INFO SIMPLE BANGUNAN/
+assets/images/map_zona_eropa_pemkot.jpg
+assets/images/map_pin_test.jpg
+assets/images/extracted/
+assets/images/buildings/cards/
+assets/images/buildings/*.jpg

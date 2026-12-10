@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DISBUDPORAPAR Kota Surabaya — Database & Moderasi Kabar Heritage</title>
+
+  <!-- Google Fonts: Cinzel & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Admin Dashboard Stylesheet -->
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <div class="admin-shell">
+
+    <!-- ==================================================================
+         LEFT GOVERNMENT SIDEBAR — DISBUDPORAPAR KOTA SURABAYA
+         ================================================================== -->
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <div class="gov-emblem-row">
+          <div class="gov-shield" title="Pemerintah Kota Surabaya">🏛️</div>
+          <div class="gov-title-wrap">
+            <div class="gov-agency">Pemerintah Kota Surabaya</div>
+            <h1>KABAR HERITAGE</h1>
+          </div>
+        </div>
+        <div class="gov-dept-pill">
+          <span class="live-dot"></span>
+          <span><strong>DISBUDPORAPAR</strong><br>Dinas Kebudayaan, Kepemudaan &amp; Olahraga serta Pariwisata</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Manajemen Moderasi</div>
+
+        <button class="sidebar-btn active" data-view="database">
+          <span class="btn-left">
+            <span class="nav-ico">📥</span>
+            <span>Database Foto Masuk</span>
+          </span>
+          <span class="sidebar-count alert" id="navCountPending">0</span>
+        </button>
+
+        <button class="sidebar-btn" data-view="gallery">
+          <span class="btn-left">
+            <span class="nav-ico">🌟</span>
+            <span>Galeri Utama Publik</span>
+          </span>
+          <span class="sidebar-count gold" id="navCountGallery">0</span>
+        </button>
+
+        <div class="nav-section-label">Pemantauan Cagar Budaya</div>
+
+        <button class="sidebar-btn" data-view="daily-digest">
+          <span class="btn-left">
+            <span class="nav-ico">📊</span>
+            <span>Rangkuman Harian (1.000+)</span>
+          </span>
+          <span class="sidebar-count alert" id="navCountTacbVisit">4</span>
+        </button>
+
+        <button class="sidebar-btn" data-view="critical">
+          <span class="btn-left">
+            <span class="nav-ico">🚨</span>
+            <span>Status 15 Bangunan</span>
+          </span>
+          <span class="sidebar-count alert" id="navCountCritical">0</span>
+        </button>
+
+        <button class="sidebar-btn" data-view="contributors">
+          <span class="btn-left">
+            <span class="nav-ico">👥</span>
+            <span>Identitas Kontributor</span>
+          </span>
+          <span class="sidebar-count" id="navCountContributors">0</span>
+        </button>
+
+        <div class="nav-section-label">Utilitas Data</div>
+
+        <button class="sidebar-btn" onclick="exportDatabaseCSV()">
+          <span class="btn-left">
+            <span class="nav-ico">📄</span>
+            <span>Unduh Database (.CSV)</span>
+          </span>
+        </button>
+
+        <button class="sidebar-btn" onclick="resetAdminDemo()">
+          <span class="btn-left">
+            <span class="nav-ico">🔄</span>
+            <span>Reset Data Simulasi</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="officer-card">
+          <div class="officer-avatar">HW</div>
+          <div class="officer-meta">
+            <div class="officer-name">Drs. Hendra Wijaya, M.Si.</div>
+            <div class="officer-role">Kurator TACB • Bidang Kebudayaan</div>
+          </div>
+        </div>
+        <a class="btn-open-user-app" href="index.html" target="_blank" rel="noopener">
+          <span>📱</span> Buka POV Netizen (App User) ↗
+        </a>
+      </div>
+    </aside>
+
+    <!-- ==================================================================
+         MAIN GOVERNMENT COMMAND CENTER WORKSPACE
+         ================================================================== -->
+    <div class="admin-main">
+      <!-- Top Action Bar -->
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <h2 id="topbarTitle">Database Foto Laporan Netizen</h2>
+          <div class="topbar-sub" id="topbarSubtitle">Verifikasi keabsahan foto cagar budaya Zona Eropa Kota Lama &amp; kurasi ke Galeri Utama</div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn-gov" onclick="syncFromUserApp()" title="Ambil unggahan baru dari Aplikasi Netizen">
+            <span>🔄</span> Sinkronkan App User
+          </button>
+          <button class="btn-gov accent" onclick="simulateIncomingPhoto()" title="Simulasikan warga mengunggah foto baru sekarang">
+            <span>📥</span> Simulasi Foto Masuk Baru
+          </button>
+          <button class="btn-gov primary" onclick="exportDatabaseCSV()">
+            <span>📄</span> Export CSV
+          </button>
+        </div>
+      </header>
+
+      <main class="admin-workspace">
+
+        <!-- ==============================================================
+             VIEW 1: DATABASE FOTO MASUK & MODERASI VERIFIKASI
+             ============================================================== -->
+        <section class="admin-view active" id="view-database">
+          <!-- KPI Strip -->
+          <div class="kpi-grid">
+            <div class="kpi-card" onclick="quickFilterKPI('all', 'all')">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Foto Masuk</span>
+                <span class="kpi-icon">🗂️</span>
+              </div>
+              <div class="kpi-value" id="kpiTotal">0</div>
+              <div class="kpi-foot">Seluruh arsip laporan netizen</div>
+            </div>
+
+            <div class="kpi-card kpi-pending" onclick="quickFilterKPI('pending_all', 'all')">
+              <div class="kpi-top">
+                <span class="kpi-label">Perlu Verifikasi</span>
+                <span class="kpi-icon">⏳</span>
+              </div>
+              <div class="kpi-value" id="kpiPending">0</div>
+              <div class="kpi-foot">Baru terupload / sedang review</div>
+            </div>
+
+            <div class="kpi-card kpi-verified" onclick="quickFilterKPI('terverifikasi', 'all')">
+              <div class="kpi-top">
+                <span class="kpi-label">Sudah Diverifikasi</span>
+                <span class="kpi-icon">✅</span>
+              </div>
+              <div class="kpi-value" id="kpiVerified">0</div>
+              <div class="kpi-foot">Sahih oleh kurator TACB</div>
+            </div>
+
+            <div class="kpi-card kpi-gallery" onclick="quickFilterKPI('galeri_utama', 'all')">
+              <div class="kpi-top">
+                <span class="kpi-label">Di Galeri Utama</span>
+                <span class="kpi-icon">🌟</span>
+              </div>
+              <div class="kpi-value" id="kpiGallery">0</div>
+              <div class="kpi-foot">Tayang di etalase publik</div>
+            </div>
+
+            <div class="kpi-card kpi-critical" onclick="quickFilterKPI('all', 'damage_priority')">
+              <div class="kpi-top">
+                <span class="kpi-label">Laporan Kritis/Rusak</span>
+                <span class="kpi-icon">🚨</span>
+              </div>
+              <div class="kpi-value" id="kpiCritical">0</div>
+              <div class="kpi-foot">Prioritas tindak lanjut dinas</div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Toolbar -->
+          <div class="database-toolbar">
+            <div class="toolbar-filters">
+              <div class="search-box">
+                <span class="s-icon">🔍</span>
+                <input type="text" id="dbSearchInput" placeholder="Cari ID, bangunan, nama pengirim, atau @username..." />
+              </div>
+
+              <select class="filter-select" id="dbStatusFilter">
+                <option value="all">Semua Status Kurasi</option>
+                <option value="pending_all">⏳ Menunggu Verifikasi (Terupload &amp; Review)</option>
+                <option value="terupload">📤 Baru Terupload</option>
+                <option value="sedang_review">🔍 Sedang Direview</option>
+                <option value="terverifikasi">✅ Sudah Diverifikasi (Siap Galeri)</option>
+                <option value="galeri_utama">🌟 Tayang di Galeri Utama</option>
+                <option value="ditolak">✕ Ditolak</option>
+              </select>
+
+              <select class="filter-select" id="dbConditionFilter">
+                <option value="all">Semua Kondisi Fisik</option>
+                <option value="damage_priority">🚨 Prioritas Kerusakan (Kritis &amp; Sedang)</option>
+                <option value="kritis">🔴 Kondisi Kritis / Rubuh</option>
+                <option value="rusak_sedang">🟠 Butuh Restorasi Segera</option>
+                <option value="rusak_ringan">🟡 Rusak Ringan</option>
+                <option value="bagus">🟢 Tetap Bagus &amp; Terawat</option>
+              </select>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:12px;color:var(--text-muted);font-weight:600;" id="dbShowingCount">Menampilkan 0 berkas</span>
+              <div class="view-switcher">
+                <button class="view-sw-btn active" id="btnViewTable">📋 Tabel</button>
+                <button class="view-sw-btn" id="btnViewGrid">🖼️ Kartu</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Database Table or Card Grid -->
+          <div id="databaseContentContainer">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             VIEW 2: GALERI UTAMA PUBLIK TERKURASI
+             ============================================================== -->
+        <section class="admin-view" id="view-gallery">
+          <div class="gallery-banner">
+            <div>
+              <h3>🌟 Etalase Galeri Utama Kota Lama Surabaya</h3>
+              <p>Seluruh foto berikut telah diverifikasi Tim Ahli Cagar Budaya (TACB) Disbudporapar dan resmi dipublikasikan sebagai arsip visual kondisi cagar budaya Zona Eropa.</p>
+            </div>
+            <span class="status-pill" style="background:var(--gov-gold);color:var(--gov-primary);font-size:12.5px;padding:7px 14px;" id="galleryTotalBadge">0 Foto Tayang</span>
+          </div>
+
+          <div class="gallery-grid" id="mainGalleryGrid">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             VIEW 3: PEMANTAUAN KONDISI 15 BANGUNAN ZONA EROPA
+             ============================================================== -->
+        <section class="admin-view" id="view-critical">
+          <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3 style="font-family:var(--font-display);font-size:17px;color:var(--gov-primary);">Rekapitulasi Kondisi 15 Cagar Budaya Zona Eropa</h3>
+              <p style="font-size:12.5px;color:var(--text-muted);">Diurutkan berdasarkan prioritas kerusakan untuk penjadwalan inspeksi lapangan Bidang Kebudayaan Disbudporapar.</p>
+            </div>
+          </div>
+          <div class="buildings-status-grid" id="criticalBuildingsGrid">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             VIEW 4: DIREKTORI IDENTITAS KONTRIBUTOR NETIZEN
+             ============================================================== -->
+        <section class="admin-view" id="view-contributors">
+          <div style="margin-bottom:16px;">
+            <h3 style="font-family:var(--font-display);font-size:17px;color:var(--gov-primary);">Basis Data Identitas Kontributor Warga</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);">Daftar masyarakat pengguna aplikasi Kabar Heritage Surabaya yang aktif mengirim dokumentasi pemantauan cagar budaya.</p>
+          </div>
+          <div class="contributors-grid" id="contributorsGrid">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             VIEW 5: RANGKUMAN HARIAN OTOMATIS (AGREGASI 1.000+ LAPORAN/HARI)
+             ============================================================== -->
+        <section class="admin-view" id="view-daily-digest">
+          <!-- Hero Panel & 1000+ Automated Triage Funnel -->
+          <div class="digest-hero-panel">
+            <div class="digest-hero-top">
+              <div>
+                <h3>📊 Rangkuman Laporan Harian per Bangunan (Skala 1.000+ Input/Hari)</h3>
+                <p>Sistem *Automated Triage &amp; Daily Digest* merangkum lebih dari 1.000 foto warga per hari menjadi 15 laporan harian komprehensif, dan otomatis menandai bangunan **Rusak Sedang &amp; Kritis** untuk dijadwalkan kunjungan lapangan Tim TACB.</p>
+              </div>
+              <div class="digest-date-controls">
+                <select class="digest-date-select" id="digestDateSelect">
+                  <option value="2026-12-10">📅 10 Des 2026 (Hari Ini • 1.142 Input)</option>
+                  <option value="2026-12-09">📅 09 Des 2026 (1.068 Input)</option>
+                  <option value="2026-12-08">📅 08 Des 2026 (1.015 Input)</option>
+                </select>
+                <button class="btn-gov gold" onclick="exportDailyDigestCSV()">
+                  <span>📄</span> Unduh Ringkasan Harian (.CSV)
+                </button>
+              </div>
+            </div>
+
+            <div class="triage-funnel-grid" id="triageFunnelGrid">
+              <!-- Populated by js/admin.js -->
+            </div>
+          </div>
+
+          <!-- TACB Mandatory Field Visit Alert Banner -->
+          <div class="tacb-alert-banner" id="tacbAlertBanner">
+            <!-- Populated by js/admin.js -->
+          </div>
+
+          <!-- Filter Chips -->
+          <div class="digest-filter-bar">
+            <div class="digest-chips" id="digestFilterChips">
+              <button class="digest-chip active" data-digest-filter="all">Semua Bangunan (15)</button>
+              <button class="digest-chip" data-digest-filter="tacb_required">🚨 Wajib Kunjungan TACB (Rusak Sedang &amp; Kritis)</button>
+              <button class="digest-chip" data-digest-filter="rusak_sedang">🟠 Rusak Sedang</button>
+              <button class="digest-chip" data-digest-filter="rusak_ringan">🟡 Rusak Ringan</button>
+              <button class="digest-chip" data-digest-filter="bagus">🟢 Tetap Bagus</button>
+            </div>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:600;" id="digestShowingCount">15 Bangunan Terangkum</span>
+          </div>
+
+          <!-- 15 Daily Building Digest Cards -->
+          <div class="digest-buildings-grid" id="digestBuildingsGrid">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       INSPECTION & CURATION MODAL (COMPARE 1928 vs CURRENT + VERIFY/PUBLISH)
+       ================================================================== -->
+  <div class="modal-backdrop" id="inspectModalBackdrop">
+    <div class="inspect-modal">
+      <div class="inspect-modal-header">
+        <h3 id="modalInspectTitle">Inspeksi Kurasi Foto</h3>
+        <button class="btn-close-modal" onclick="closeInspectModal()">✕</button>
+      </div>
+
+      <div class="inspect-modal-body">
+        <!-- Left Column: Visual Comparison Slider + Metadata -->
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--gov-primary);margin-bottom:8px;">
+            📐 Geser Tuas untuk Validasi Kesesuaian Sudut Foto Kuno vs Kiriman Netizen:
+          </div>
+          <div class="modal-compare-box" id="modalCompareBox">
+            <span class="compare-lbl-l">Arsip Kuno (c.1928)</span>
+            <span class="compare-lbl-r">Kiriman Netizen</span>
+            <img id="modalVintageImg" src="" alt="Arsip Kuno" />
+            <img id="modalCurrentImg" class="modal-compare-after" src="" alt="Foto Terkini" />
+            <div class="modal-compare-handle" id="modalCompareHandle">
+              <div class="modal-compare-knob">↔</div>
+            </div>
+          </div>
+
+          <div class="meta-detail-box" id="modalMetaGrid">
+            <!-- Populated by js/admin.js -->
+          </div>
+        </div>
+
+        <!-- Right Column: Report Caption, Curator Notes & Decision Buttons -->
+        <div>
+          <div id="modalStatusSlot"></div>
+
+          <div style="background:#f8f7f3;border-left:4px solid var(--gov-terracotta);padding:12px 14px;border-radius:8px;margin-bottom:14px;">
+            <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--gov-terracotta);margin-bottom:4px;">Caption Laporan Lapangan Warga</div>
+            <p id="modalCaptionText" style="font-size:13px;color:var(--text-main);line-height:1.5;"></p>
+          </div>
+
+          <div>
+            <label for="modalCuratorNoteInput" style="font-size:12px;font-weight:800;color:var(--gov-primary);">
+              Catatan Resmi Kurator / TACB Disbudporapar:
+            </label>
+            <textarea id="modalCuratorNoteInput" class="curator-textarea" placeholder="Tulis hasil verifikasi fisik, validitas sudut foto, atau rekomendasi konservasi..."></textarea>
+          </div>
+
+          <div class="modal-decision-bar">
+            <button class="btn-mod publish" id="modalBtnPublish" style="padding:11px 14px;font-size:13px;">
+              🌟 Verifikasi &amp; Unggah ke Galeri Utama
+            </button>
+            <div class="modal-decision-row">
+              <button class="btn-mod verify" id="modalBtnVerify" style="padding:10px 12px;">
+                ✅ Tandai Sudah Diverifikasi
+              </button>
+              <button class="btn-mod reject" id="modalBtnReject" style="padding:10px 12px;">
+                ✕ Tolak / Minta Ulang
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="admin-toast-container" id="adminToastContainer"></div>
+
+  <!-- Shared Heritage Dataset + Admin Logic -->
+  <script src="js/data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
