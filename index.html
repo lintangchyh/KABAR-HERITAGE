@@ -54,6 +54,103 @@
         </div>
       </div>
 
+      <!-- ================================================================
+           LAMAN LOGIN & SIGN UP NETIZEN (TANPA SYARAT KARTU IDENTITAS)
+           ================================================================ -->
+      <div class="mobile-auth-screen active" id="userAuthScreen">
+        <div class="mobile-auth-hero">
+          <div class="auth-emblem">🏛️</div>
+          <h2>KABAR HERITAGE SURABAYA</h2>
+          <p>Portal Netizen Monitoring Zona Eropa Kota Tua</p>
+        </div>
+
+        <div class="mobile-auth-body">
+          <div class="auth-tabs-bar">
+            <button type="button" class="auth-tab-btn active" id="userAuthTabLogin" onclick="switchUserAuthTab('login')">🔐 Masuk (Login)</button>
+            <button type="button" class="auth-tab-btn" id="userAuthTabSignup" onclick="switchUserAuthTab('signup')">📝 Daftar (Sign Up)</button>
+          </div>
+
+          <div class="auth-form-card">
+            <div class="auth-error-box" id="userAuthError"></div>
+
+            <!-- PANEL LOGIN (USERNAME, PASSWORD, CAPTCHA) -->
+            <form class="auth-panel active" id="userLoginForm">
+              <div class="auth-field">
+                <label for="userLoginUsername">Username atau Email</label>
+                <input type="text" id="userLoginUsername" class="auth-input" placeholder="Masukkan username atau email..." autocomplete="username" required />
+              </div>
+
+              <div class="auth-field">
+                <label for="userLoginPassword">Password</label>
+                <div class="pass-input-wrap">
+                  <input type="password" id="userLoginPassword" class="auth-input" placeholder="Masukkan password..." autocomplete="current-password" required />
+                  <button type="button" class="btn-toggle-pass" onclick="togglePassVisibility('userLoginPassword', this)" title="Lihat/Sembunyikan">👁️</button>
+                </div>
+              </div>
+
+              <div class="auth-field">
+                <label for="userCaptchaInput">Verifikasi CAPTCHA</label>
+                <div class="captcha-wrapper">
+                  <div class="captcha-top-row">
+                    <canvas id="userCaptchaCanvas" class="captcha-canvas" width="210" height="48"></canvas>
+                    <button type="button" class="btn-refresh-captcha" onclick="refreshUserCaptcha()" title="Muat Ulang CAPTCHA">🔄</button>
+                  </div>
+                  <input type="text" id="userCaptchaInput" class="auth-input" placeholder="Ketik 6 karakter pada gambar di atas" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;" required />
+                </div>
+              </div>
+
+              <button type="submit" class="btn-auth-submit">🔐 Masuk ke Aplikasi</button>
+
+              <div class="auth-demo-helper">
+                <button type="button" class="btn-fill-demo" onclick="fillUserDemoLogin()">
+                  ⚡ Isi Akun Demo (arisheritage / surabaya123)
+                </button>
+              </div>
+            </form>
+
+            <!-- PANEL SIGN UP (NAMA, EMAIL, PASSWORD, TTL, ALAMAT) -->
+            <form class="auth-panel" id="userSignupForm">
+              <div class="auth-no-id-note">
+                ✨ <strong>Tanpa KTP / Kartu Identitas!</strong> Semua orang bebas mendaftar dan langsung mengunggah foto cagar budaya hanya dengan data dasar berikut.
+              </div>
+
+              <div class="auth-field">
+                <label for="userSignupName">Nama Lengkap</label>
+                <input type="text" id="userSignupName" class="auth-input" placeholder="Contoh: Lintang Cahya" required />
+              </div>
+
+              <div class="auth-field">
+                <label for="userSignupEmail">Email</label>
+                <input type="email" id="userSignupEmail" class="auth-input" placeholder="nama@email.com" required />
+              </div>
+
+              <div class="auth-field">
+                <label for="userSignupPassword">Password <span style="font-weight:400;color:var(--text-muted);">(min. 6 karakter)</span></label>
+                <div class="pass-input-wrap">
+                  <input type="password" id="userSignupPassword" class="auth-input" placeholder="Buat password akun..." minlength="6" required />
+                  <button type="button" class="btn-toggle-pass" onclick="togglePassVisibility('userSignupPassword', this)" title="Lihat/Sembunyikan">👁️</button>
+                </div>
+              </div>
+
+              <div class="auth-field">
+                <label>TTL (Tempat, Tanggal Lahir)</label>
+                <div class="auth-ttl-grid">
+                  <input type="text" id="userSignupTempat" class="auth-input" placeholder="Kota Lahir" required />
+                  <input type="date" id="userSignupTanggal" class="auth-input" required />
+                </div>
+              </div>
+
+              <div class="auth-field">
+                <label for="userSignupAlamat">Alamat Lengkap</label>
+                <textarea id="userSignupAlamat" class="auth-textarea" placeholder="Jl. Contoh No. 10, Kecamatan, Kota..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn-auth-submit signup-btn">🚀 Daftar &amp; Mulai Unggah Foto</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <!-- App Header Bar -->
       <header class="app-header">
         <div class="header-top">
@@ -445,6 +542,13 @@
               </div>
             </div>
 
+            <!-- Biodata Akun Netizen (dari Sign Up - Tanpa KTP/NIK) -->
+            <div class="profile-biodata-card" id="profileBiodataCard">
+              <div><strong>📧 Email:</strong> <span id="profileEmailVal">aris.suroboyo@gmail.com</span></div>
+              <div><strong>🎂 TTL:</strong> <span id="profileTtlVal">Surabaya, 17 Agustus 1998</span></div>
+              <div><strong>📍 Alamat:</strong> <span id="profileAlamatVal">Jl. Tunjungan No. 18, Kec. Genteng, Surabaya</span></div>
+            </div>
+
             <!-- Stats Grid -->
             <div class="profile-stats-grid">
               <div class="pstat-card">
@@ -495,8 +599,12 @@
               </div>
             </div>
 
-            <!-- Reset Demo Data Option -->
-            <div style="text-align:center;margin-top:20px;padding-bottom:10px;">
+            <!-- Logout & Reset Demo Data Option -->
+            <button class="btn-logout-mobile" onclick="logoutUserApp()">
+              🚪 Keluar dari Akun (Logout)
+            </button>
+
+            <div style="text-align:center;margin-top:14px;padding-bottom:10px;">
               <button onclick="resetDemoData()" style="background:transparent;border:none;color:#94a3b8;font-size:11px;text-decoration:underline;cursor:pointer;">
                 🔄 Reset Data Simulasi ke Pengaturan Awal
               </button>
@@ -645,6 +753,7 @@
 
   <!-- Application Scripts -->
   <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

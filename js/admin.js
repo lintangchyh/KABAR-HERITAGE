@@ -4,67 +4,67 @@
  * Tersinkronisasi langsung via localStorage dengan Aplikasi Netizen (index.html)
  */
 
-const CURATOR_NAME = "Drs. Hendra Wijaya, M.Si. (TACB Disbudporapar)";
+let CURATOR_NAME = "Drs. Hendra Wijaya, M.Si. (TACB Disbudporapar)";
 
-// Profil identitas netizen default (untuk melengkapi metadata pengirim)
+// Profil biodata netizen default (dari Sign Up — tanpa kartu identitas/NIK)
 const REPORTER_PROFILES = {
   "Bung Aris Suroboyo": {
     handle: "@arisheritage_sby",
-    nikMasked: "3578••••••••0042",
+    email: "aris.suroboyo@gmail.com",
+    ttl: "Surabaya, 17 Agustus 1998",
+    alamat: "Jl. Tunjungan No. 18, Kec. Genteng, Surabaya",
     district: "Kec. Genteng, Surabaya",
     level: "Level 3 • Netizen Madya",
-    phone: "0812-••••-4419",
-    device: "iPhone 15 Pro • GPS Akurat 3m",
     avatar: "assets/images/avatar_aris.png",
     initials: "BA"
   },
   "Sinta Maharani": {
     handle: "@sinta_heritage",
-    nikMasked: "3578••••••••0187",
+    email: "sinta.maharani@gmail.com",
+    ttl: "Surabaya, 04 Maret 1999",
+    alamat: "Jl. Dharmawangsa No. 42, Kec. Gubeng, Surabaya",
     district: "Kec. Gubeng, Surabaya",
     level: "Level 4 • Pelestari Utama",
-    phone: "0813-••••-8821",
-    device: "Samsung S24 Ultra • GPS Akurat 2m",
     avatar: null,
     initials: "SM"
   },
   "Doni Prasetyo": {
     handle: "@doni_areksuroboyo",
-    nikMasked: "3578••••••••0514",
+    email: "doni.prasetyo@yahoo.com",
+    ttl: "Sidoarjo, 21 November 1996",
+    alamat: "Jl. Rajawali No. 55, Kec. Krembangan, Surabaya",
     district: "Kec. Krembangan, Surabaya",
     level: "Level 2 • Penjelajah Kota Lama",
-    phone: "0857-••••-9012",
-    device: "Xiaomi 14 • GPS Akurat 4m",
     avatar: null,
     initials: "DP"
   },
   "Nadia Kusuma (Arsitektur ITS)": {
     handle: "@nadia_arch_its",
-    nikMasked: "3578••••••••0923",
+    email: "nadia.kusuma@its.ac.id",
+    ttl: "Surabaya, 12 Juni 2002",
+    alamat: "Jl. Arif Rahman Hakim No. 12, Kec. Sukolilo, Surabaya",
     district: "Kec. Sukolilo, Surabaya",
     level: "Level 4 • Kurator Muda Warga",
-    phone: "0811-••••-3305",
-    device: "iPhone 16 Pro • GPS Akurat 2m",
     avatar: null,
     initials: "NK"
   },
   "Bagus Santoso": {
     handle: "@bagus_kotalama",
-    nikMasked: "3578••••••••0339",
+    email: "bagus.santoso@gmail.com",
+    ttl: "Gresik, 09 Februari 1995",
+    alamat: "Jl. Pahlawan No. 28, Kec. Bubutan, Surabaya",
     district: "Kec. Bubutan, Surabaya",
     level: "Level 2 • Relawan Heritage",
-    phone: "0821-••••-6740",
-    device: "Google Pixel 8 • GPS Akurat 3m",
     avatar: null,
     initials: "BS"
   },
   "Rizky Pratama": {
     handle: "@rizky_soerabaia",
-    nikMasked: "3578••••••••0771",
+    email: "rizky.pratama@gmail.com",
+    ttl: "Surabaya, 28 Oktober 2000",
+    alamat: "Jl. Kembang Jepun No. 14, Kec. Pabean Cantian, Surabaya",
     district: "Kec. Pabean Cantian, Surabaya",
     level: "Level 3 • Netizen Madya",
-    phone: "0819-••••-5528",
-    device: "iPhone 14 • GPS Akurat 5m",
     avatar: null,
     initials: "RP"
   }
@@ -254,6 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initModalComparisonSlider();
   renderAll();
   initLiveUserAppSync();
+  initAdminAuth();
 });
 
 // Auto-sync whenever Netizen uploads a new photo in index.html
@@ -348,16 +349,47 @@ function findSubmissionById(id) {
   return adminState.communitySubmissions.find(s => s.id === id);
 }
 
-function getReporterProfile(name) {
-  if (REPORTER_PROFILES[name]) return REPORTER_PROFILES[name];
+function getReporterProfile(name, sub = null) {
   const initials = (name || "NW").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  if (sub && (sub.reporterEmail || sub.reporterAlamat || sub.reporterTTL)) {
+    return {
+      handle: sub.reporterHandle || ("@" + (name || "netizen").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14)),
+      email: sub.reporterEmail || "netizen@surabaya.id",
+      ttl: sub.reporterTTL || "Surabaya",
+      alamat: sub.reporterAlamat || "Kota Surabaya",
+      district: sub.reporterAlamat || "Kota Surabaya",
+      level: "Netizen Terdaftar (Sign Up)",
+      avatar: REPORTER_PROFILES[name]?.avatar || null,
+      initials: initials
+    };
+  }
+  if (REPORTER_PROFILES[name]) return REPORTER_PROFILES[name];
+  // Also check accounts registered via Sign Up in khs_user_accounts
+  try {
+    const rawAccs = localStorage.getItem("khs_user_accounts");
+    if (rawAccs) {
+      const found = JSON.parse(rawAccs).find(a => a.name === name);
+      if (found) {
+        return {
+          handle: found.handle || "@" + found.username,
+          email: found.email,
+          ttl: found.ttl,
+          alamat: found.alamat,
+          district: found.alamat,
+          level: "Netizen Terdaftar (Sign Up)",
+          avatar: null,
+          initials: initials
+        };
+      }
+    }
+  } catch (e) {}
   return {
     handle: "@" + (name || "netizen").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 14),
-    nikMasked: "3578••••••••0821",
+    email: "netizen@surabaya.id",
+    ttl: "Surabaya",
+    alamat: "Kota Surabaya",
     district: "Kota Surabaya",
-    level: "Level 2 • Netizen Heritage",
-    phone: "0812-••••-2026",
-    device: "Smartphone App • GPS Terverifikasi",
+    level: "Netizen Terdaftar",
     avatar: null,
     initials: initials
   };
@@ -616,7 +648,7 @@ function renderDatabaseList() {
 
   if (adminState.dbDisplayMode === "grid") {
     container.innerHTML = `<div class="db-cards-grid">${list.map(sub => {
-      const prof = getReporterProfile(sub.reporterName);
+      const prof = getReporterProfile(sub.reporterName, sub);
       const bInfo = getBuildingInfo(sub.buildingId);
       return `
         <div class="photo-db-card">
@@ -642,8 +674,8 @@ function renderDatabaseList() {
                 </div>
                 <div>
                   <div class="reporter-name">${sub.reporterName}</div>
-                  <div class="reporter-handle">${prof.handle} • ${prof.district}</div>
-                  <div class="reporter-extra">NIK: ${prof.nikMasked} • ${sub.timestamp}</div>
+                  <div class="reporter-handle">${prof.handle} • ${prof.email}</div>
+                  <div class="reporter-extra">📍 ${prof.alamat} • ${sub.timestamp}</div>
                 </div>
               </div>
             </div>
@@ -675,7 +707,7 @@ function renderDatabaseList() {
         </thead>
         <tbody>
           ${list.map(sub => {
-            const prof = getReporterProfile(sub.reporterName);
+            const prof = getReporterProfile(sub.reporterName, sub);
             const bInfo = getBuildingInfo(sub.buildingId);
             const syncTag = sub._source === "user_app"
               ? `<span style="background:#dcfce7;color:#166534;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:4px;">📱 Sinkron App User</span>`
@@ -707,9 +739,9 @@ function renderDatabaseList() {
                     <div>
                       <div class="reporter-name">${sub.reporterName}</div>
                       <div class="reporter-handle">${prof.handle}</div>
-                      <div class="reporter-extra">📍 ${prof.district}</div>
-                      <div class="reporter-extra">🪪 NIK: ${prof.nikMasked}</div>
-                      <div class="reporter-extra">🏅 ${prof.level}</div>
+                      <div class="reporter-extra">📧 ${prof.email}</div>
+                      <div class="reporter-extra">🎂 ${prof.ttl}</div>
+                      <div class="reporter-extra">📍 ${prof.alamat}</div>
                     </div>
                   </div>
                 </td>
@@ -970,9 +1002,9 @@ function renderContributors() {
           </div>
         </div>
         <div style="font-size:11.5px;color:var(--text-secondary);background:var(--bg-subtle);padding:9px 11px;border-radius:8px;margin-bottom:12px;">
-          <div>🪪 NIK Terverifikasi: <strong>${prof.nikMasked}</strong></div>
-          <div>📍 Domisili: ${prof.district}</div>
-          <div>📱 Kontak: ${prof.phone}</div>
+          <div>📧 Email: <strong>${prof.email}</strong></div>
+          <div>🎂 TTL: ${prof.ttl}</div>
+          <div>📍 Alamat: ${prof.alamat}</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
           <div style="background:#f8fafc;border:1px solid var(--border-color);border-radius:8px;padding:7px 4px;">
@@ -1001,7 +1033,7 @@ window.openInspectModal = function(id) {
   if (!sub) return;
   adminState.activeInspectId = id;
 
-  const prof = getReporterProfile(sub.reporterName);
+  const prof = getReporterProfile(sub.reporterName, sub);
   const bInfo = getBuildingInfo(sub.buildingId);
 
   setText("modalInspectTitle", `Inspeksi Kurasi — ${sub.buildingName} (${sub.id})`);
@@ -1014,12 +1046,12 @@ window.openInspectModal = function(id) {
   if (cmpBox) cmpBox.style.setProperty("--clip-pos", "50%");
   if (handle) handle.style.left = "50%";
 
-  // Populate metadata
+  // Populate metadata (tanpa KTP/NIK — data Sign Up)
   document.getElementById("modalMetaGrid").innerHTML = `
-    <div><span class="m-lbl">Nama Pengirim</span><span class="m-val">${sub.reporterName} (${prof.handle})</span></div>
-    <div><span class="m-lbl">NIK & Domisili</span><span class="m-val">${prof.nikMasked} • ${prof.district}</span></div>
-    <div><span class="m-lbl">Waktu & Perangkat</span><span class="m-val">${sub.timestamp}</span></div>
-    <div><span class="m-lbl">Koordinat & Presisi</span><span class="m-val">${bInfo ? bInfo.geoCoords.join(", ") : "-7.237, 112.738"} • ${sub.angleScore || "95%"}</span></div>
+    <div><span class="m-lbl">Nama &amp; Email Pengirim</span><span class="m-val">${sub.reporterName} (${prof.email})</span></div>
+    <div><span class="m-lbl">TTL &amp; Alamat</span><span class="m-val">${prof.ttl} • ${prof.alamat}</span></div>
+    <div><span class="m-lbl">Waktu Unggah</span><span class="m-val">${sub.timestamp}</span></div>
+    <div><span class="m-lbl">Koordinat &amp; Presisi</span><span class="m-val">${bInfo ? bInfo.geoCoords.join(", ") : "-7.237, 112.738"} • ${sub.angleScore || "95%"}</span></div>
   `;
 
   // Right side curation details
@@ -1520,4 +1552,153 @@ window.exportDailyDigestCSV = function() {
   a.click();
   URL.revokeObjectURL(url);
   showAdminToast(`📄 Ringkasan Harian (${meta.dateLabel}) berhasil diunduh ke CSV!`);
+};
+
+// ==========================================================================
+// AUTHENTICATION PORTAL PEMKOT (LOGIN + CAPTCHA & SIGN UP TANPA KTP/NIK)
+// ==========================================================================
+function initAdminAuth() {
+  if (typeof KHS_AUTH === "undefined") return;
+  const overlay = document.getElementById("adminAuthOverlay");
+  if (!overlay) return;
+
+  KHS_AUTH.generateCaptcha("adminCaptchaCanvas");
+
+  const session = KHS_AUTH.getSession("admin");
+  if (session) {
+    applyAdminSession(session);
+    overlay.classList.remove("active");
+  } else {
+    overlay.classList.add("active");
+  }
+
+  // Login Form
+  const loginForm = document.getElementById("adminLoginForm");
+  if (loginForm) {
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      hideAdminAuthError();
+      const username = document.getElementById("adminLoginUsername")?.value || "";
+      const password = document.getElementById("adminLoginPassword")?.value || "";
+      const captcha = document.getElementById("adminCaptchaInput")?.value || "";
+
+      const res = KHS_AUTH.login("admin", username, password, captcha);
+      if (!res.ok) {
+        showAdminAuthError(res.error);
+        if (res.captchaFailed) {
+          refreshAdminCaptcha();
+          const cIn = document.getElementById("adminCaptchaInput");
+          if (cIn) cIn.value = "";
+        }
+        return;
+      }
+
+      applyAdminSession(res.session);
+      overlay.classList.remove("active");
+      showAdminToast(`🏛️ Selamat bertugas, ${res.session.name}!`);
+      loginForm.reset();
+    });
+  }
+
+  // Sign Up Form (Nama, Email, Password, TTL, Alamat — tanpa kartu identitas)
+  const signupForm = document.getElementById("adminSignupForm");
+  if (signupForm) {
+    signupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      hideAdminAuthError();
+      const res = KHS_AUTH.signup("admin", {
+        name: document.getElementById("adminSignupName")?.value || "",
+        email: document.getElementById("adminSignupEmail")?.value || "",
+        password: document.getElementById("adminSignupPassword")?.value || "",
+        tempatLahir: document.getElementById("adminSignupTempat")?.value || "",
+        tanggalLahir: document.getElementById("adminSignupTanggal")?.value || "",
+        alamat: document.getElementById("adminSignupAlamat")?.value || ""
+      });
+
+      if (!res.ok) {
+        showAdminAuthError(res.error);
+        return;
+      }
+
+      applyAdminSession(res.session);
+      overlay.classList.remove("active");
+      showAdminToast(`🎉 Akun petugas terdaftar! Selamat datang, ${res.session.name} (username: ${res.username}).`);
+      signupForm.reset();
+    });
+  }
+}
+
+function applyAdminSession(session) {
+  if (!session) return;
+  CURATOR_NAME = `${session.name} (TACB Disbudporapar)`;
+  const initials = (session.name || "PG")
+    .replace(/^(Drs\.|Dr\.|Ir\.|H\.|Hj\.)\s*/i, "")
+    .split(" ")
+    .filter(Boolean)
+    .map(w => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  setText("sidebarOfficerAvatar", initials || "PG");
+  setText("sidebarOfficerName", session.name);
+  setText("sidebarOfficerRole", `${session.email} • DISBUDPORAPAR`);
+}
+
+function showAdminAuthError(msg) {
+  const el = document.getElementById("adminAuthError");
+  if (el) {
+    el.innerText = msg;
+    el.classList.add("show");
+  }
+}
+
+function hideAdminAuthError() {
+  const el = document.getElementById("adminAuthError");
+  if (el) el.classList.remove("show");
+}
+
+window.switchAdminAuthTab = function(tab) {
+  hideAdminAuthError();
+  const isLogin = tab === "login";
+  document.getElementById("adminAuthTabLogin")?.classList.toggle("active", isLogin);
+  document.getElementById("adminAuthTabSignup")?.classList.toggle("active", !isLogin);
+  document.getElementById("adminLoginForm")?.classList.toggle("active", isLogin);
+  document.getElementById("adminSignupForm")?.classList.toggle("active", !isLogin);
+  if (isLogin) refreshAdminCaptcha();
+};
+
+window.refreshAdminCaptcha = function() {
+  if (typeof KHS_AUTH !== "undefined") {
+    KHS_AUTH.generateCaptcha("adminCaptchaCanvas");
+  }
+};
+
+window.fillAdminDemoLogin = function() {
+  if (typeof KHS_AUTH === "undefined") return;
+  const demo = KHS_AUTH.getDemoCredentials("admin");
+  const uEl = document.getElementById("adminLoginUsername");
+  const pEl = document.getElementById("adminLoginPassword");
+  if (uEl) uEl.value = demo.username;
+  if (pEl) pEl.value = demo.password;
+  document.getElementById("adminCaptchaInput")?.focus();
+};
+
+window.toggleAdminPass = function(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === "password";
+  input.type = isPass ? "text" : "password";
+  if (btn) btn.innerText = isPass ? "🙈" : "👁️";
+};
+
+window.logoutAdminPortal = function() {
+  if (!confirm("Keluar dari Portal DISBUDPORAPAR sekarang?")) return;
+  if (typeof KHS_AUTH !== "undefined") KHS_AUTH.clearSession("admin");
+  const overlay = document.getElementById("adminAuthOverlay");
+  if (overlay) {
+    overlay.classList.add("active");
+    switchAdminAuthTab("login");
+  }
+  showAdminToast("Anda telah keluar dari Portal DISBUDPORAPAR.");
 };

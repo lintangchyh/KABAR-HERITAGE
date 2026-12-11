@@ -15,6 +15,118 @@
 </head>
 <body>
 
+  <!-- ==================================================================
+       LAMAN LOGIN & SIGN UP PORTAL PEMKOT DISBUDPORAPAR KOTA SURABAYA
+       ================================================================== -->
+  <div class="admin-auth-overlay active" id="adminAuthOverlay">
+    <div class="admin-auth-card">
+      <!-- Left Official Civic Column -->
+      <div class="admin-auth-brand">
+        <div>
+          <div class="gov-badge-lg">🏛️</div>
+          <div class="agency-sub">Pemerintah Kota Surabaya</div>
+          <h1>Portal DISBUDPORAPAR &amp; TACB</h1>
+          <p>Dinas Kebudayaan, Kepemudaan dan Olahraga serta Pariwisata Kota Surabaya — Pusat Moderasi Database Foto &amp; Monitoring Cagar Budaya Zona Eropa Kota Lama.</p>
+
+          <div class="admin-auth-highlights">
+            <div>📥 Terima &amp; verifikasi foto kiriman masyarakat secara real-time</div>
+            <div>🌟 Kurasi &amp; publikasi dokumentasi ke Galeri Utama Publik</div>
+            <div>📊 Rangkuman harian 1.000+ laporan &amp; jadwal kunjungan Tim TACB</div>
+          </div>
+        </div>
+
+        <div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.14);font-size:11.5px;color:#cbd5e1;">
+          Ingin mencoba dari sisi masyarakat? <a href="index.html" target="_blank" rel="noopener" style="color:#f3d673;font-weight:700;">Buka App POV Netizen ↗</a>
+        </div>
+      </div>
+
+      <!-- Right Login / Sign Up Form Column -->
+      <div class="admin-auth-form-side">
+        <div class="admin-auth-tabs">
+          <button type="button" class="admin-auth-tab active" id="adminAuthTabLogin" onclick="switchAdminAuthTab('login')">🔐 Login Petugas</button>
+          <button type="button" class="admin-auth-tab" id="adminAuthTabSignup" onclick="switchAdminAuthTab('signup')">📝 Sign Up Petugas</button>
+        </div>
+
+        <div class="admin-auth-error" id="adminAuthError"></div>
+
+        <!-- PANEL LOGIN (USERNAME, PASSWORD, CAPTCHA) -->
+        <form class="admin-auth-panel active" id="adminLoginForm">
+          <div class="admin-field">
+            <label for="adminLoginUsername">Username atau Email Dinas</label>
+            <input type="text" id="adminLoginUsername" class="admin-input" placeholder="Masukkan username atau email..." autocomplete="username" required />
+          </div>
+
+          <div class="admin-field">
+            <label for="adminLoginPassword">Password</label>
+            <div class="admin-pass-wrap">
+              <input type="password" id="adminLoginPassword" class="admin-input" placeholder="Masukkan password..." autocomplete="current-password" required />
+              <button type="button" class="btn-admin-eye" onclick="toggleAdminPass('adminLoginPassword', this)" title="Lihat/Sembunyikan">👁️</button>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="adminCaptchaInput">Verifikasi Keamanan CAPTCHA</label>
+            <div class="admin-captcha-box">
+              <div class="admin-captcha-row">
+                <canvas id="adminCaptchaCanvas" class="admin-captcha-canvas" width="220" height="50"></canvas>
+                <button type="button" class="btn-admin-captcha-refresh" onclick="refreshAdminCaptcha()" title="Muat Ulang CAPTCHA">🔄 Ganti</button>
+              </div>
+              <input type="text" id="adminCaptchaInput" class="admin-input" placeholder="Ketik 6 karakter CAPTCHA di atas..." autocomplete="off" style="text-transform:uppercase;letter-spacing:2px;font-weight:700;" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-admin-auth-submit">🔐 Masuk ke Portal DISBUDPORAPAR</button>
+
+          <div style="text-align:center;margin-top:12px;">
+            <button type="button" onclick="fillAdminDemoLogin()" style="background:#fef3c7;border:1px dashed #d97706;color:#92400e;font-size:11.5px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer;">
+              ⚡ Isi Akun Demo (admin_disbudporapar / pemkot123)
+            </button>
+          </div>
+        </form>
+
+        <!-- PANEL SIGN UP (NAMA, EMAIL, PASSWORD, TTL, ALAMAT — TANPA KTP/NIK) -->
+        <form class="admin-auth-panel" id="adminSignupForm">
+          <div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:11.5px;font-weight:600;padding:8px 11px;border-radius:8px;margin-bottom:12px;">
+            🏛️ Registrasi akun kurator / petugas DISBUDPORAPAR tanpa perlu unggah kartu identitas.
+          </div>
+
+          <div class="admin-field">
+            <label for="adminSignupName">Nama Lengkap</label>
+            <input type="text" id="adminSignupName" class="admin-input" placeholder="Contoh: Rina Kartika, S.Ars." required />
+          </div>
+
+          <div class="admin-field">
+            <label for="adminSignupEmail">Email</label>
+            <input type="email" id="adminSignupEmail" class="admin-input" placeholder="nama@surabaya.go.id" required />
+          </div>
+
+          <div class="admin-field">
+            <label for="adminSignupPassword">Password <span style="font-weight:400;color:var(--text-muted);">(min. 6 karakter)</span></label>
+            <div class="admin-pass-wrap">
+              <input type="password" id="adminSignupPassword" class="admin-input" placeholder="Buat password..." minlength="6" required />
+              <button type="button" class="btn-admin-eye" onclick="toggleAdminPass('adminSignupPassword', this)" title="Lihat/Sembunyikan">👁️</button>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label>TTL (Tempat, Tanggal Lahir)</label>
+            <div class="admin-ttl-row">
+              <input type="text" id="adminSignupTempat" class="admin-input" placeholder="Kota Lahir" required />
+              <input type="date" id="adminSignupTanggal" class="admin-input" required />
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="adminSignupAlamat">Alamat Lengkap</label>
+            <textarea id="adminSignupAlamat" class="admin-textarea" placeholder="Jl. Jimerto No. 25, Kec. Genteng, Surabaya" required></textarea>
+          </div>
+
+          <button type="submit" class="btn-admin-auth-submit signup">🏛️ Daftar &amp; Masuk Portal Pemkot</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div class="admin-shell">
 
     <!-- ==================================================================
@@ -99,15 +211,18 @@
 
       <div class="sidebar-footer">
         <div class="officer-card">
-          <div class="officer-avatar">HW</div>
+          <div class="officer-avatar" id="sidebarOfficerAvatar">HW</div>
           <div class="officer-meta">
-            <div class="officer-name">Drs. Hendra Wijaya, M.Si.</div>
-            <div class="officer-role">Kurator TACB • Bidang Kebudayaan</div>
+            <div class="officer-name" id="sidebarOfficerName">Drs. Hendra Wijaya, M.Si.</div>
+            <div class="officer-role" id="sidebarOfficerRole">Kurator TACB • Bidang Kebudayaan</div>
           </div>
         </div>
         <a class="btn-open-user-app" href="index.html" target="_blank" rel="noopener">
           <span>📱</span> Buka POV Netizen (App User) ↗
         </a>
+        <button class="btn-admin-logout" onclick="logoutAdminPortal()">
+          <span>🚪</span> Keluar (Logout)
+        </button>
       </div>
     </aside>
 
@@ -400,8 +515,9 @@
   <!-- Toast Notification Container -->
   <div class="admin-toast-container" id="adminToastContainer"></div>
 
-  <!-- Shared Heritage Dataset + Admin Logic -->
+  <!-- Shared Heritage Dataset + Auth + Admin Logic -->
   <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>

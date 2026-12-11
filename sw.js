@@ -3,13 +3,14 @@
  * Enables standalone smartphone app installation & offline asset caching
  */
 
-const CACHE_NAME = 'kabar-heritage-sby-v1';
+const CACHE_NAME = 'kabar-heritage-sby-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
   './js/data.js',
+  './js/auth.js',
   './js/app.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

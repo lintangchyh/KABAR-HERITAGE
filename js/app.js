@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSoundEffects();
   initLivePemkotSync();
   initPWA();
+  initUserAuth();
 });
 
 // Live Cross-Tab Sync Channel (POV Netizen <-> POV Pemkot DISBUDPORAPAR)
@@ -829,12 +830,16 @@ function handleFormSubmit(e) {
   const now = new Date();
   const timeStr = `${now.getDate()} Nov 2026, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
 
-  // Create new submission object
+  // Create new submission object (with Sign Up biodata, tanpa KTP/NIK)
   const newSubmission = {
     id: newSubId,
     buildingId: b.id,
     buildingName: b.name,
     reporterName: state.user.name,
+    reporterHandle: state.user.handle || '@netizen_sby',
+    reporterEmail: state.user.email || 'netizen@surabaya.id',
+    reporterTTL: state.user.ttl || 'Surabaya',
+    reporterAlamat: state.user.alamat || 'Kota Surabaya',
     timestamp: timeStr,
     stage: 'terupload', // Stage 1
     stageStep: 1,
@@ -1077,6 +1082,16 @@ function renderProfile() {
 
   if (userNameEl) userNameEl.innerText = state.user.name;
   if (userRankEl) userRankEl.innerText = state.user.title;
+  const handleEl = document.querySelector('#tab-profile .user-handle');
+  if (handleEl) handleEl.innerText = `${state.user.handle || '@arisheritage_sby'} • Kota Surabaya`;
+
+  const emailEl = document.getElementById('profileEmailVal');
+  const ttlEl = document.getElementById('profileTtlVal');
+  const alamatEl = document.getElementById('profileAlamatVal');
+  if (emailEl) emailEl.innerText = state.user.email || 'aris.suroboyo@gmail.com';
+  if (ttlEl) ttlEl.innerText = state.user.ttl || 'Surabaya, 17 Agustus 1998';
+  if (alamatEl) alamatEl.innerText = state.user.alamat || 'Jl. Tunjungan No. 18, Kec. Genteng, Surabaya';
+
   if (ptsCurrentEl) ptsCurrentEl.innerText = `${state.user.points} PTS`;
   if (ptsNextEl) ptsNextEl.innerText = `${state.user.nextLevelPoints} PTS`;
 
@@ -1566,3 +1581,152 @@ function initPWA() {
     banner.classList.add('show');
   }
 }
+
+// ==========================================================================
+// AUTHENTICATION (LOGIN WITH CAPTCHA & SIGN UP TANPA KARTU IDENTITAS)
+// ==========================================================================
+function initUserAuth() {
+  if (typeof KHS_AUTH === 'undefined') return;
+  const screen = document.getElementById('userAuthScreen');
+  if (!screen) return;
+
+  // Render initial CAPTCHA
+  KHS_AUTH.generateCaptcha('userCaptchaCanvas');
+
+  // Check existing session
+  const existingSession = KHS_AUTH.getSession('user');
+  if (existingSession) {
+    applyUserSession(existingSession);
+    screen.classList.remove('active');
+  } else {
+    screen.classList.add('active');
+  }
+
+  // Handle Login Form Submit
+  const loginForm = document.getElementById('userLoginForm');
+  if (loginForm) {
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideUserAuthError();
+      const username = document.getElementById('userLoginUsername')?.value || '';
+      const password = document.getElementById('userLoginPassword')?.value || '';
+      const captcha = document.getElementById('userCaptchaInput')?.value || '';
+
+      const res = KHS_AUTH.login('user', username, password, captcha);
+      if (!res.ok) {
+        showUserAuthError(res.error);
+        if (res.captchaFailed) {
+          refreshUserCaptcha();
+          const capInput = document.getElementById('userCaptchaInput');
+          if (capInput) capInput.value = '';
+        }
+        return;
+      }
+
+      applyUserSession(res.session);
+      screen.classList.remove('active');
+      playSuccessSound();
+      showToast(`👋 Selamat datang kembali, ${res.session.name}!`);
+      loginForm.reset();
+    });
+  }
+
+  // Handle Sign Up Form Submit
+  const signupForm = document.getElementById('userSignupForm');
+  if (signupForm) {
+    signupForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideUserAuthError();
+      const res = KHS_AUTH.signup('user', {
+        name: document.getElementById('userSignupName')?.value || '',
+        email: document.getElementById('userSignupEmail')?.value || '',
+        password: document.getElementById('userSignupPassword')?.value || '',
+        tempatLahir: document.getElementById('userSignupTempat')?.value || '',
+        tanggalLahir: document.getElementById('userSignupTanggal')?.value || '',
+        alamat: document.getElementById('userSignupAlamat')?.value || ''
+      });
+
+      if (!res.ok) {
+        showUserAuthError(res.error);
+        return;
+      }
+
+      applyUserSession(res.session);
+      screen.classList.remove('active');
+      playSuccessSound();
+      showToast(`🎉 Pendaftaran berhasil! Selamat datang, ${res.session.name} (username: ${res.username}).`);
+      signupForm.reset();
+    });
+  }
+}
+
+function applyUserSession(session) {
+  if (!session) return;
+  state.user.name = session.name;
+  state.user.handle = session.handle || '@' + session.username;
+  state.user.email = session.email;
+  state.user.ttl = session.ttl;
+  state.user.alamat = session.alamat;
+  saveLocalState(false);
+  renderProfile();
+  renderRedeemPage();
+  updateHeaderUserPill();
+}
+
+function showUserAuthError(msg) {
+  const el = document.getElementById('userAuthError');
+  if (el) {
+    el.innerText = msg;
+    el.classList.add('show');
+  }
+}
+
+function hideUserAuthError() {
+  const el = document.getElementById('userAuthError');
+  if (el) el.classList.remove('show');
+}
+
+window.switchUserAuthTab = function(tab) {
+  hideUserAuthError();
+  const isLogin = tab === 'login';
+  document.getElementById('userAuthTabLogin')?.classList.toggle('active', isLogin);
+  document.getElementById('userAuthTabSignup')?.classList.toggle('active', !isLogin);
+  document.getElementById('userLoginForm')?.classList.toggle('active', isLogin);
+  document.getElementById('userSignupForm')?.classList.toggle('active', !isLogin);
+  if (isLogin) refreshUserCaptcha();
+};
+
+window.refreshUserCaptcha = function() {
+  if (typeof KHS_AUTH !== 'undefined') {
+    KHS_AUTH.generateCaptcha('userCaptchaCanvas');
+  }
+};
+
+window.fillUserDemoLogin = function() {
+  if (typeof KHS_AUTH === 'undefined') return;
+  const demo = KHS_AUTH.getDemoCredentials('user');
+  const uEl = document.getElementById('userLoginUsername');
+  const pEl = document.getElementById('userLoginPassword');
+  if (uEl) uEl.value = demo.username;
+  if (pEl) pEl.value = demo.password;
+  document.getElementById('userCaptchaInput')?.focus();
+};
+
+window.togglePassVisibility = function(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPass = input.type === 'password';
+  input.type = isPass ? 'text' : 'password';
+  if (btn) btn.innerText = isPass ? '🙈' : '👁️';
+};
+
+window.logoutUserApp = function() {
+  if (!confirm('Keluar dari akun Anda sekarang?')) return;
+  if (typeof KHS_AUTH !== 'undefined') KHS_AUTH.clearSession('user');
+  const screen = document.getElementById('userAuthScreen');
+  if (screen) {
+    screen.classList.add('active');
+    switchUserAuthTab('login');
+  }
+  showToast('Anda telah keluar dari akun.');
+};
