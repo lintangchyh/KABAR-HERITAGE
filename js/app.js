@@ -381,8 +381,13 @@ function initPemkotMap() {
   // Render 15 Titik Cagar Budaya Google Maps List
   renderGoogleMapsPointsList();
 
-  // Select default building
-  selectBuildingOnMap('internatio');
+  // Do NOT pre-cover the map with an active hotspot; hotspot appears once a building icon is tapped!
+  // Tapping empty map area hides active hotspot cleanly
+  viewport.addEventListener('click', (e) => {
+    if (!e.target.closest('.map-pin') && !e.target.closest('.map-ctrl-btn')) {
+      document.querySelectorAll('.map-pin').forEach(p => p.classList.remove('active'));
+    }
+  });
 }
 
 function updateGoogleMapEmbed(buildingId) {
@@ -440,11 +445,14 @@ window.focusBuildingOnMap = function(buildingId) {
 
 function clampMapPan() {
   const viewport = document.getElementById('mapViewport');
-  if (!viewport) return;
-  const maxPanX = (state.mapZoom - 1) * viewport.clientWidth;
-  const maxPanY = (state.mapZoom - 1) * viewport.clientHeight;
-  state.mapPan.x = Math.max(Math.min(state.mapPan.x, 20), -maxPanX - 20);
-  state.mapPan.y = Math.max(Math.min(state.mapPan.y, 20), -maxPanY - 20);
+  const mapCanvas = document.getElementById('mapCanvas');
+  if (!viewport || !mapCanvas) return;
+  const contentW = mapCanvas.offsetWidth * state.mapZoom;
+  const contentH = mapCanvas.offsetHeight * state.mapZoom;
+  const maxPanX = Math.max(0, contentW - viewport.clientWidth);
+  const maxPanY = Math.max(0, contentH - viewport.clientHeight);
+  state.mapPan.x = Math.max(Math.min(state.mapPan.x, 12), -maxPanX - 12);
+  state.mapPan.y = Math.max(Math.min(state.mapPan.y, 12), -maxPanY - 12);
 }
 
 function updateMapTransform() {
@@ -542,13 +550,13 @@ function initLeafletMap() {
     dashArray: '5, 8'
   }).addTo(map).bindPopup("<b>Zona Berjalan 5 Menit (Radius 400m)</b><br>Taman Sejarah & Willemsplein");
 
-  // Add markers for all buildings
+  // Add compact markers for all 15 buildings (no overlap on street map)
   HERITAGE_BUILDINGS.forEach(b => {
     const customIcon = L.divIcon({
       className: 'leaflet-custom-marker',
-      html: `<div style="background:#c1440e;color:#fff;font-weight:800;font-size:11px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${b.number}</div>`,
-      iconSize: [26, 26],
-      iconAnchor: [13, 13]
+      html: `<div style="background:#c1440e;color:#fff;font-weight:800;font-size:9.5px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.3);">${b.number}</div>`,
+      iconSize: [20, 20],
+      iconAnchor: [10, 10]
     });
 
     const gPlaceUrl = typeof getGoogleMapsPlaceUrl === 'function'
