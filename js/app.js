@@ -1478,11 +1478,16 @@ window.openBuildingDetailModal = function(buildingId) {
 
   const modal = document.getElementById('buildingDetailModal');
   const body = document.getElementById('buildingModalBody');
+  const headerTitle = document.getElementById('arsipModalHeaderTitle');
   if (!modal || !body) return;
 
+  if (headerTitle) {
+    headerTitle.innerText = `Arsip #${b.number} • ${b.name}`;
+  }
+
   body.innerHTML = `
-    <div style="position:relative;margin:-20px -20px 16px;overflow:hidden;border-top-left-radius:24px;border-top-right-radius:24px;">
-      <img src="${b.photo}" style="width:100%;height:180px;object-fit:cover;" />
+    <div style="position:relative;margin:-16px -18px 14px;overflow:hidden;">
+      <img src="${b.photo}" style="width:100%;height:185px;object-fit:cover;display:block;" />
       <span style="position:absolute;top:12px;left:12px;background:#c1440e;color:#fff;font-weight:bold;padding:3px 8px;border-radius:4px;font-size:11px;">
         Nomor ${b.number}
       </span>
@@ -1491,7 +1496,7 @@ window.openBuildingDetailModal = function(buildingId) {
       </span>
     </div>
 
-    <h2 style="font-family:var(--font-heading);font-size:19px;color:var(--primary-dark);margin-bottom:2px;">${b.name}</h2>
+    <h2 style="font-family:var(--font-heading);font-size:18px;color:var(--primary-dark);margin-bottom:2px;">${b.name}</h2>
     <div style="font-size:12px;color:var(--secondary-color);font-style:italic;margin-bottom:12px;">${b.colonialName}</div>
 
     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px;font-size:12px;display:flex;flex-direction:column;gap:4px;">
@@ -1521,10 +1526,21 @@ window.openBuildingDetailModal = function(buildingId) {
     <button onclick="closeBuildingDetailModal(); openUploadForBuilding('${b.id}');" style="width:100%;background:var(--secondary-color);color:#fff;border:none;padding:12px;border-radius:12px;font-weight:bold;cursor:pointer;font-size:13px;">
       📷 Unggah Laporan Bangunan Ini
     </button>
+    <button type="button" class="btn-arsip-back-bottom" onclick="closeBuildingDetailModal()">
+      ← Kembali ke Halaman Sebelumnya
+    </button>
   `;
 
+  body.scrollTop = 0;
   modal.classList.add('active');
 };
+
+// Close archive modal with Escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeBuildingDetailModal();
+  }
+});
 
 window.closeBuildingDetailModal = function() {
   document.getElementById('buildingDetailModal')?.classList.remove('active');

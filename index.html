@@ -747,11 +747,17 @@
     </div>
   </div>
 
-  <!-- BUILDING DETAIL ARCHIVE MODAL -->
-  <div class="modal-overlay" id="buildingDetailModal">
-    <div class="modal-content-box">
-      <button class="modal-close-btn" onclick="closeBuildingDetailModal()">✕</button>
-      <div id="buildingModalBody">
+  <!-- BUILDING DETAIL ARCHIVE MODAL (ALL 15 BUILDINGS) -->
+  <div class="modal-overlay" id="buildingDetailModal" onclick="if(event.target === this) closeBuildingDetailModal();">
+    <div class="modal-content-box arsip-modal-box">
+      <div class="arsip-top-nav">
+        <button type="button" class="btn-arsip-back" onclick="closeBuildingDetailModal()">
+          <span>←</span> Kembali
+        </button>
+        <span class="arsip-top-title" id="arsipModalHeaderTitle">Arsip Cagar Budaya</span>
+        <button type="button" class="btn-arsip-back" onclick="closeBuildingDetailModal()" style="padding:6px 10px;" title="Tutup">✕</button>
+      </div>
+      <div class="arsip-scroll-body" id="buildingModalBody">
         <!-- Injected dynamically by JS -->
       </div>
     </div>
