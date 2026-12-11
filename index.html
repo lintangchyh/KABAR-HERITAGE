@@ -228,18 +228,12 @@
                 </div>
               </div>
 
-              <!-- Map Viewport -->
+              <!-- Map Viewport (Pinch-to-Zoom 2 jari & Geser 1 jari) -->
               <div class="map-viewport-wrapper" id="mapViewport">
-                <!-- Hint Instruction -->
-                <div class="map-instructions-hint" id="mapHintBadge">
-                  <span class="pulse-dot"></span>
-                  <span>Sentuh ikon bangunan di peta untuk memilih</span>
-                </div>
-
                 <!-- Pemkot Illustrated Map Canvas -->
                 <div class="map-canvas" id="mapCanvas">
                   <img class="map-image" id="pemkotMapImg" src="assets/images/map_zona_eropa_web.jpg" alt="Peta Resmi Zona Eropa Kota Lama Surabaya Pemkot" />
-                  <!-- Pins injected dynamically by JS -->
+                  <!-- Twinkling Building Hotspots injected dynamically by JS -->
                   <div id="mapPinsContainer"></div>
                 </div>
 
@@ -249,13 +243,6 @@
                 <!-- Google Maps Live Embed Viewport -->
                 <div id="googleMapWrap" style="display:none;width:100%;height:100%;position:absolute;inset:0;z-index:12;background:#e5e7eb;">
                   <iframe id="googleMapIframe" title="Google Maps Titik Cagar Budaya Zona Eropa Surabaya" width="100%" height="100%" style="border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
-                </div>
-
-                <!-- Map Floating Zoom Controls -->
-                <div class="map-controls-float" id="mapZoomControls">
-                  <button class="map-ctrl-btn" id="mapZoomIn" title="Perbesar Peta">+</button>
-                  <button class="map-ctrl-btn" id="mapZoomOut" title="Perkecil Peta">−</button>
-                  <button class="map-ctrl-btn" id="mapZoomReset" title="Reset Posisi">⟲</button>
                 </div>
               </div>
 

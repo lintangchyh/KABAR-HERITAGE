@@ -268,12 +268,14 @@ function initPemkotMap() {
 
   // Render Pins on Map Canvas
   pinsContainer.innerHTML = '';
-  HERITAGE_BUILDINGS.forEach(b => {
+  HERITAGE_BUILDINGS.forEach((b, idx) => {
     const pin = document.createElement('div');
     pin.className = `map-pin pin-${b.id}`;
     pin.style.left = `${b.mapCoords.x}%`;
     pin.style.top = `${b.mapCoords.y}%`;
+    const delay = ((idx * 0.19) % 1.8).toFixed(2);
     pin.innerHTML = `
+      <span class="pin-twinkle" style="animation-delay:${delay}s;"></span>
       <div class="pin-badge">${b.number}</div>
       <div class="pin-label-hover">${b.name}</div>
     `;
@@ -286,63 +288,135 @@ function initPemkotMap() {
     pinsContainer.appendChild(pin);
   });
 
-  // Pan & Zoom Logic
+  // ========================================================================
+  // NATIVE PINCH-TO-ZOOM (2 JARI), PAN (1 JARI), DOUBLE-TAP & WHEEL ZOOM
+  // ========================================================================
   let isDragging = false;
-  let startX, startY;
+  let isPinching = false;
+  let startX = 0, startY = 0;
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let pinchStartPanX = 0, pinchStartPanY = 0;
+  let pinchStartMidX = 0, pinchStartMidY = 0;
+  let lastTapTime = 0;
 
+  function getTouchDist(t0, t1) {
+    return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+  }
+
+  function applyZoomAroundPoint(newZoom, focalX, focalY) {
+    const clampedZoom = Math.max(1.0, Math.min(3.5, newZoom));
+    const ratio = clampedZoom / state.mapZoom;
+    state.mapPan.x = focalX - (focalX - state.mapPan.x) * ratio;
+    state.mapPan.y = focalY - (focalY - state.mapPan.y) * ratio;
+    state.mapZoom = clampedZoom;
+    clampMapPan();
+    updateMapTransform();
+  }
+
+  // Mouse drag (desktop)
   viewport.addEventListener('mousedown', (e) => {
-    if (e.target.closest('.map-pin') || e.target.closest('.map-ctrl-btn')) return;
+    if (state.mapMode !== 'pemkot' || e.target.closest('.map-pin')) return;
     isDragging = true;
+    mapCanvas.classList.add('interacting');
     startX = e.clientX - state.mapPan.x;
     startY = e.clientY - state.mapPan.y;
   });
 
   window.addEventListener('mousemove', (e) => {
-    if (!isDragging) return;
+    if (!isDragging || state.mapMode !== 'pemkot') return;
     state.mapPan.x = e.clientX - startX;
     state.mapPan.y = e.clientY - startY;
     clampMapPan();
     updateMapTransform();
   });
 
-  window.addEventListener('mouseup', () => { isDragging = false; });
+  window.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      mapCanvas.classList.remove('interacting');
+    }
+  });
 
-  // Touch Support for mobile
+  // Mouse wheel / trackpad pinch zoom (desktop)
+  viewport.addEventListener('wheel', (e) => {
+    if (state.mapMode !== 'pemkot') return;
+    e.preventDefault();
+    const rect = viewport.getBoundingClientRect();
+    const focalX = e.clientX - rect.left;
+    const focalY = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    applyZoomAroundPoint(state.mapZoom * factor, focalX, focalY);
+  }, { passive: false });
+
+  // Touch: 2-finger Pinch-to-Zoom + 1-finger Pan + Double-Tap Zoom (smartphone)
   viewport.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) {
+    if (state.mapMode !== 'pemkot') return;
+    if (e.touches.length === 2) {
+      isDragging = false;
+      isPinching = true;
+      mapCanvas.classList.add('interacting');
+      const rect = viewport.getBoundingClientRect();
+      pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+      pinchStartZoom = state.mapZoom;
+      pinchStartPanX = state.mapPan.x;
+      pinchStartPanY = state.mapPan.y;
+      pinchStartMidX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+      pinchStartMidY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+    } else if (e.touches.length === 1) {
+      // Double-tap zoom on empty map area
+      const now = Date.now();
+      if (!e.target.closest('.map-pin') && (now - lastTapTime) < 280) {
+        const rect = viewport.getBoundingClientRect();
+        const fx = e.touches[0].clientX - rect.left;
+        const fy = e.touches[0].clientY - rect.top;
+        applyZoomAroundPoint(state.mapZoom > 1.3 ? 1.0 : 2.2, fx, fy);
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
       isDragging = true;
+      mapCanvas.classList.add('interacting');
       startX = e.touches[0].clientX - state.mapPan.x;
       startY = e.touches[0].clientY - state.mapPan.y;
     }
   }, { passive: true });
 
-  window.addEventListener('touchmove', (e) => {
-    if (!isDragging || e.touches.length !== 1) return;
-    state.mapPan.x = e.touches[0].clientX - startX;
-    state.mapPan.y = e.touches[0].clientY - startY;
-    clampMapPan();
-    updateMapTransform();
-  }, { passive: true });
+  viewport.addEventListener('touchmove', (e) => {
+    if (state.mapMode !== 'pemkot') return;
+    if (isPinching && e.touches.length === 2) {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const dist = getTouchDist(e.touches[0], e.touches[1]);
+      const midX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+      const midY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+      const newZoom = Math.max(1.0, Math.min(3.5, pinchStartZoom * (dist / (pinchStartDist || 1))));
+      const ratio = newZoom / pinchStartZoom;
+      state.mapZoom = newZoom;
+      state.mapPan.x = midX - (pinchStartMidX - pinchStartPanX) * ratio;
+      state.mapPan.y = midY - (pinchStartMidY - pinchStartPanY) * ratio;
+      clampMapPan();
+      updateMapTransform();
+    } else if (isDragging && e.touches.length === 1) {
+      e.preventDefault();
+      state.mapPan.x = e.touches[0].clientX - startX;
+      state.mapPan.y = e.touches[0].clientY - startY;
+      clampMapPan();
+      updateMapTransform();
+    }
+  }, { passive: false });
 
-  window.addEventListener('touchend', () => { isDragging = false; });
-
-  // Zoom Controls
-  document.getElementById('mapZoomIn')?.addEventListener('click', () => {
-    state.mapZoom = Math.min(state.mapZoom + 0.3, 3.0);
-    clampMapPan();
-    updateMapTransform();
-  });
-
-  document.getElementById('mapZoomOut')?.addEventListener('click', () => {
-    state.mapZoom = Math.max(state.mapZoom - 0.3, 1.0);
-    clampMapPan();
-    updateMapTransform();
-  });
-
-  document.getElementById('mapZoomReset')?.addEventListener('click', () => {
-    state.mapZoom = 1;
-    state.mapPan = { x: 0, y: 0 };
-    updateMapTransform();
+  viewport.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) isPinching = false;
+    if (e.touches.length === 0) {
+      isDragging = false;
+      mapCanvas.classList.remove('interacting');
+    } else if (e.touches.length === 1) {
+      // Smoothly resume 1-finger pan after lifting 1 finger from pinch
+      isDragging = true;
+      startX = e.touches[0].clientX - state.mapPan.x;
+      startY = e.touches[0].clientY - state.mapPan.y;
+    }
   });
 
   // Map Mode Toggle (Pemkot vs Leaflet GPS vs Google Maps Embed)
@@ -352,8 +426,6 @@ function initPemkotMap() {
   const pemkotWrap = document.getElementById('mapCanvas');
   const leafletWrap = document.getElementById('leafletMap');
   const googleWrap = document.getElementById('googleMapWrap');
-  const zoomCtrls = document.getElementById('mapZoomControls');
-  const hintBadge = document.getElementById('mapHintBadge');
 
   function setMapMode(mode) {
     state.mapMode = mode;
@@ -364,8 +436,6 @@ function initPemkotMap() {
     if (pemkotWrap) pemkotWrap.style.display = mode === 'pemkot' ? 'block' : 'none';
     if (leafletWrap) leafletWrap.style.display = mode === 'leaflet' ? 'block' : 'none';
     if (googleWrap) googleWrap.style.display = mode === 'google' ? 'block' : 'none';
-    if (zoomCtrls) zoomCtrls.style.display = mode === 'pemkot' ? 'flex' : 'none';
-    if (hintBadge) hintBadge.style.display = mode === 'pemkot' ? 'flex' : 'none';
 
     if (mode === 'leaflet') {
       initLeafletMap();
@@ -381,10 +451,9 @@ function initPemkotMap() {
   // Render 15 Titik Cagar Budaya Google Maps List
   renderGoogleMapsPointsList();
 
-  // Do NOT pre-cover the map with an active hotspot; hotspot appears once a building icon is tapped!
   // Tapping empty map area hides active hotspot cleanly
   viewport.addEventListener('click', (e) => {
-    if (!e.target.closest('.map-pin') && !e.target.closest('.map-ctrl-btn')) {
+    if (!e.target.closest('.map-pin')) {
       document.querySelectorAll('.map-pin').forEach(p => p.classList.remove('active'));
     }
   });
@@ -534,7 +603,7 @@ function initLeafletMap() {
     return;
   }
 
-  const map = L.map('leafletMap').setView([-7.2372, 112.7380], 16);
+  const map = L.map('leafletMap', { zoomControl: false }).setView([-7.2372, 112.7380], 16);
   state.leafletMapInstance = map;
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
