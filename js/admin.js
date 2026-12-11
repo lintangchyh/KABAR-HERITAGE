@@ -230,9 +230,12 @@ const adminState = {
   filterCondition: "all",
   digestDate: "2026-12-10",
   digestFilter: "all",
+  activeAdminMapId: "penjara_kalisosok",
   userAppSubmissions: [],       // synced with khs_submissions
   communitySubmissions: [],     // stored in khs_admin_community
   scheduledInspections: [],     // buildingIds scheduled for field inspection
+  tacbSchedules: {},            // { buildingId: { members: [...], date, time, notes, assignedBy } }
+  tacbModalTargetIds: [],
   activeInspectId: null
 };
 
@@ -252,6 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSidebarNav();
   initFiltersAndToolbar();
   initModalComparisonSlider();
+  initTacbScheduleForm();
   renderAll();
   initLiveUserAppSync();
   initAdminAuth();
@@ -318,6 +322,11 @@ function loadAllData() {
     if (savedInsp) {
       adminState.scheduledInspections = JSON.parse(savedInsp);
     }
+
+    const savedTacb = localStorage.getItem("khs_admin_tacb_schedules");
+    if (savedTacb) {
+      adminState.tacbSchedules = JSON.parse(savedTacb);
+    }
   } catch (e) {
     console.warn("Gagal memuat data localStorage:", e);
   }
@@ -330,6 +339,7 @@ function saveAllData() {
     localStorage.setItem("khs_submissions", JSON.stringify(cleanUserSubs));
     localStorage.setItem("khs_admin_community", JSON.stringify(adminState.communitySubmissions));
     localStorage.setItem("khs_admin_inspections", JSON.stringify(adminState.scheduledInspections));
+    localStorage.setItem("khs_admin_tacb_schedules", JSON.stringify(adminState.tacbSchedules));
     if (adminSyncChannel) {
       adminSyncChannel.postMessage({ type: "khs_updated", source: "admin_pemkot", ts: Date.now() });
     }
@@ -911,9 +921,111 @@ function renderMainGallery() {
 }
 
 // ==========================================================================
-// VIEW 3: PEMANTAUAN KONDISI 15 BANGUNAN & PRIORITAS KRITIS
+// VIEW 3: PEMANTAUAN KONDISI 15 BANGUNAN, GOOGLE MAPS & PENUGASAN TIM TACB
 // ==========================================================================
+function formatDateIndo(isoDate) {
+  if (!isoDate) return "Segera";
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1] || parts[1]} ${parts[0]}`;
+}
+
+function renderAssignedTacbBox(buildingId, buildingName) {
+  const sched = adminState.tacbSchedules[buildingId];
+  const memberIds = sched?.members || [];
+  const memberObjs = typeof TACB_MEMBERS !== "undefined"
+    ? memberIds.map(id => TACB_MEMBERS.find(m => m.id === id)).filter(Boolean)
+    : [];
+
+  const dateLine = sched
+    ? `📅 ${formatDateIndo(sched.date)}, ${sched.time || "09:00"} WIB`
+    : "📅 Terjadwal Inspeksi TACB";
+
+  const pillsHtml = memberObjs.length > 0
+    ? memberObjs.map(m => `<span class="tacb-member-pill">👤 ${m.name} (${m.position})</span>`).join("")
+    : `<span class="tacb-member-pill">Tim TACB Kota Surabaya</span>`;
+
+  const notesHtml = sched?.notes
+    ? `<div style="margin-top:5px;font-size:11px;color:#166534;"><strong>Fokus:</strong> ${sched.notes}</div>`
+    : "";
+
+  return `
+    <div class="tacb-assigned-card">
+      <div class="tacb-date-line">
+        <span>✓ ${dateLine}</span>
+        <button type="button" onclick="openTacbScheduleModal(['${buildingId}'])" style="background:#ffffff;border:1px solid #86efac;color:#166534;padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;cursor:pointer;">
+          ✏️ Ubah Tim
+        </button>
+      </div>
+      <div style="font-size:10.5px;font-weight:700;color:#15803d;">Tim TACB Ditugaskan:</div>
+      <div class="tacb-assigned-pills">${pillsHtml}</div>
+      ${notesHtml}
+    </div>
+  `;
+}
+
+function renderAdminGoogleMapsPanel() {
+  const listEl = document.getElementById("adminGmapsList");
+  if (!listEl || typeof HERITAGE_BUILDINGS === "undefined") return;
+
+  const sorted = [...HERITAGE_BUILDINGS].sort((a, b) => parseInt(a.number, 10) - parseInt(b.number, 10));
+  listEl.innerHTML = sorted.map(b => {
+    const isAct = b.id === adminState.activeAdminMapId;
+    const gUrl = typeof getGoogleMapsDirUrl === "function"
+      ? getGoogleMapsDirUrl(b)
+      : `https://www.google.com/maps/dir/?api=1&destination=${b.geoCoords[0]},${b.geoCoords[1]}`;
+    const dot = b.statusKondisiDefault === "kritis" ? "🔴" : (b.statusKondisiDefault === "rusak_ringan" ? "🟡" : "🟢");
+    return `
+      <div class="admin-gmap-row ${isAct ? "active" : ""}" onclick="focusAdminGoogleMap('${b.id}')">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+          <span class="admin-gmap-pin">${b.number}</span>
+          <div style="min-width:0;">
+            <div style="font-size:12.5px;font-weight:800;color:var(--gov-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${dot} ${b.name}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);font-family:monospace;">${b.geoCoords[0]}, ${b.geoCoords[1]} • ${b.street}</div>
+          </div>
+        </div>
+        <a class="btn-gmaps-sm" href="${gUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();">
+          📍 Rute ↗
+        </a>
+      </div>
+    `;
+  }).join("");
+
+  focusAdminGoogleMap(adminState.activeAdminMapId, false);
+}
+
+window.focusAdminGoogleMap = function(buildingId, reRenderList = true) {
+  if (typeof HERITAGE_BUILDINGS === "undefined") return;
+  const b = HERITAGE_BUILDINGS.find(x => x.id === buildingId) || HERITAGE_BUILDINGS[0];
+  if (!b) return;
+  adminState.activeAdminMapId = b.id;
+
+  const iframe = document.getElementById("adminGoogleMapIframe");
+  const embedUrl = typeof getGoogleMapsEmbedUrl === "function"
+    ? getGoogleMapsEmbedUrl(b)
+    : `https://maps.google.com/maps?q=${b.geoCoords[0]},${b.geoCoords[1]}&z=17&output=embed`;
+  if (iframe && iframe.getAttribute("data-bldg") !== b.id) {
+    iframe.src = embedUrl;
+    iframe.setAttribute("data-bldg", b.id);
+  }
+
+  setText("adminGmapsActiveLabel", `Pin ${b.number}: ${b.name} (${b.geoCoords[0]}, ${b.geoCoords[1]}) — ${b.street}`);
+  const fullBtn = document.getElementById("adminGmapsOpenFullBtn");
+  if (fullBtn) {
+    fullBtn.href = typeof getGoogleMapsDirUrl === "function"
+      ? getGoogleMapsDirUrl(b)
+      : `https://www.google.com/maps/dir/?api=1&destination=${b.geoCoords[0]},${b.geoCoords[1]}`;
+  }
+
+  if (reRenderList) {
+    renderAdminGoogleMapsPanel();
+  }
+};
+
 function renderCriticalMonitoring() {
+  renderAdminGoogleMapsPanel();
+
   const grid = document.getElementById("criticalBuildingsGrid");
   if (!grid || typeof HERITAGE_BUILDINGS === "undefined") return;
 
@@ -930,23 +1042,27 @@ function renderCriticalMonitoring() {
     const isWarn = b.statusKondisiDefault === "rusak_ringan";
     const isScheduled = adminState.scheduledInspections.includes(b.id);
     const condCls = isCrit ? "cond-critical" : (isWarn ? "cond-light" : "cond-good");
+    const gUrl = typeof getGoogleMapsDirUrl === "function"
+      ? getGoogleMapsDirUrl(b)
+      : `https://www.google.com/maps/dir/?api=1&destination=${b.geoCoords[0]},${b.geoCoords[1]}`;
 
     return `
       <div class="bstatus-card ${isCrit ? 'is-critical' : (isWarn ? 'is-warning' : '')}">
         <img class="bstatus-img" src="${b.photo}" alt="${b.name}" />
         <div style="flex:1;min-width:0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong style="font-size:13.5px;color:var(--gov-primary);">${b.number}. ${b.name}</strong>
+            <a class="btn-gmaps-sm" href="${gUrl}" target="_blank" rel="noopener">📍 G-Maps ↗</a>
           </div>
-          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">${b.street}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">${b.street} • <span style="font-family:monospace;">${b.geoCoords[0]}, ${b.geoCoords[1]}</span></div>
           <span class="cond-pill ${condCls}">${b.statusLabel}</span>
           <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;">
             📥 <strong>${bSubs.length}</strong> foto masuk di database • Total riwayat: ${b.reportsCount}
           </div>
           <div style="margin-top:8px;">
             ${isScheduled
-              ? `<span style="display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;">✓ Inspeksi Lapangan Terjadwal</span>`
-              : `<button class="btn-mod ${isCrit ? 'reject' : 'inspect'}" onclick="scheduleFieldInspection('${b.id}', '${b.name}')">📋 Jadwalkan Inspeksi Lapangan</button>`
+              ? renderAssignedTacbBox(b.id, b.name)
+              : `<button class="btn-mod ${isCrit ? 'reject' : 'inspect'}" onclick="openTacbScheduleModal(['${b.id}'])">📅 Jadwalkan &amp; Pilih Tim TACB</button>`
             }
           </div>
         </div>
@@ -956,13 +1072,117 @@ function renderCriticalMonitoring() {
 }
 
 window.scheduleFieldInspection = function(buildingId, buildingName) {
-  if (!adminState.scheduledInspections.includes(buildingId)) {
-    adminState.scheduledInspections.push(buildingId);
+  openTacbScheduleModal([buildingId]);
+};
+
+// ==========================================================================
+// MODAL PENUGASAN ANGGOTA TIM TACB KOTA SURABAYA
+// ==========================================================================
+function initTacbScheduleForm() {
+  const form = document.getElementById("tacbScheduleForm");
+  if (!form) return;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const checked = Array.from(document.querySelectorAll('input[name="tacbMemberCheck"]:checked')).map(el => el.value);
+    if (checked.length === 0) {
+      alert("Mohon pilih minimal 1 anggota Tim TACB yang akan bertugas!");
+      return;
+    }
+
+    const visitDate = document.getElementById("tacbVisitDate")?.value || "2026-12-12";
+    const visitTime = document.getElementById("tacbVisitTime")?.value || "09:00";
+    const visitNotes = (document.getElementById("tacbVisitNotes")?.value || "").trim();
+
+    adminState.tacbModalTargetIds.forEach(bId => {
+      if (!adminState.scheduledInspections.includes(bId)) {
+        adminState.scheduledInspections.push(bId);
+      }
+      adminState.tacbSchedules[bId] = {
+        members: checked,
+        date: visitDate,
+        time: visitTime,
+        notes: visitNotes || "Inspeksi struktur fisik dan penyusunan rekomendasi konservasi bangunan cagar budaya.",
+        assignedBy: CURATOR_NAME
+      };
+    });
+
+    const assignedNames = (typeof TACB_MEMBERS !== "undefined" ? TACB_MEMBERS : [])
+      .filter(m => checked.includes(m.id))
+      .map(m => m.name)
+      .join(", ");
+
     saveAllData();
+    closeTacbScheduleModal();
     renderCriticalMonitoring();
     renderDailyDigest();
-    showAdminToast(`📋 Kunjungan lapangan Tim TACB dijadwalkan untuk ${buildingName}.`);
+    showAdminToast(`📅 Jadwal inspeksi tersimpan (${formatDateIndo(visitDate)}, ${visitTime} WIB)! Tim TACB: ${assignedNames}.`);
+  });
+}
+
+window.openTacbScheduleModal = function(buildingIds) {
+  const backdrop = document.getElementById("tacbScheduleModalBackdrop");
+  const infoSlot = document.getElementById("tacbTargetBuildingInfo");
+  const listSlot = document.getElementById("tacbMembersChecklist");
+  if (!backdrop || !infoSlot || !listSlot || typeof HERITAGE_BUILDINGS === "undefined") return;
+
+  const ids = Array.isArray(buildingIds) ? buildingIds : [buildingIds];
+  adminState.tacbModalTargetIds = ids;
+
+  const targetBuildings = ids.map(id => HERITAGE_BUILDINGS.find(b => b.id === id)).filter(Boolean);
+  if (targetBuildings.length === 0) return;
+
+  const existingSched = ids.length === 1 ? adminState.tacbSchedules[ids[0]] : null;
+
+  if (targetBuildings.length === 1) {
+    const b = targetBuildings[0];
+    const gUrl = typeof getGoogleMapsDirUrl === "function" ? getGoogleMapsDirUrl(b) : "#";
+    setText("tacbModalTitle", `📅 Penugasan Tim TACB — ${b.name}`);
+    infoSlot.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:14px;color:var(--gov-primary);">Pin ${b.number}. ${b.name}</strong>
+          <div style="font-size:11.5px;color:var(--text-muted);">${b.street} (${b.geoCoords[0]}, ${b.geoCoords[1]})</div>
+        </div>
+        <a class="btn-gmaps-sm" href="${gUrl}" target="_blank" rel="noopener">📍 Buka Google Maps ↗</a>
+      </div>
+    `;
+  } else {
+    setText("tacbModalTitle", `📅 Penugasan Massal Tim TACB (${targetBuildings.length} Bangunan)`);
+    infoSlot.innerHTML = `
+      <strong style="font-size:13px;color:var(--gov-primary);">Bangunan Rusak Sedang &amp; Kritis yang Dijadwalkan:</strong>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">
+        ${targetBuildings.map(b => `• <strong>${b.name}</strong> (${b.street})`).join("<br>")}
+      </div>
+    `;
   }
+
+  // Render 5 Official TACB Members Checkboxes
+  const defaultChecked = existingSched ? existingSched.members : ["retno", "handinoto"];
+  const members = typeof TACB_MEMBERS !== "undefined" ? TACB_MEMBERS : [];
+  listSlot.innerHTML = members.map(m => `
+    <label class="tacb-member-option">
+      <input type="checkbox" name="tacbMemberCheck" value="${m.id}" ${defaultChecked.includes(m.id) ? "checked" : ""} />
+      <div>
+        <div class="tacb-member-name">${m.name}</div>
+        <div class="tacb-member-role"><strong>${m.position}</strong> — ${m.expertise}</div>
+      </div>
+    </label>
+  `).join("");
+
+  // Default date (tomorrow) or existing schedule
+  const dateInput = document.getElementById("tacbVisitDate");
+  const timeInput = document.getElementById("tacbVisitTime");
+  const notesInput = document.getElementById("tacbVisitNotes");
+  if (dateInput) dateInput.value = existingSched?.date || "2026-12-12";
+  if (timeInput) timeInput.value = existingSched?.time || "09:00";
+  if (notesInput) notesInput.value = existingSched?.notes || "";
+
+  backdrop.classList.add("active");
+};
+
+window.closeTacbScheduleModal = function() {
+  document.getElementById("tacbScheduleModalBackdrop")?.classList.remove("active");
 };
 
 // ==========================================================================
@@ -1046,12 +1266,13 @@ window.openInspectModal = function(id) {
   if (cmpBox) cmpBox.style.setProperty("--clip-pos", "50%");
   if (handle) handle.style.left = "50%";
 
-  // Populate metadata (tanpa KTP/NIK — data Sign Up)
+  // Populate metadata (tanpa KTP/NIK — data Sign Up + Google Maps link)
+  const gLink = bInfo && typeof getGoogleMapsDirUrl === "function" ? getGoogleMapsDirUrl(bInfo) : "https://www.google.com/maps/search/?api=1&query=Kota+Lama+Surabaya";
   document.getElementById("modalMetaGrid").innerHTML = `
     <div><span class="m-lbl">Nama &amp; Email Pengirim</span><span class="m-val">${sub.reporterName} (${prof.email})</span></div>
     <div><span class="m-lbl">TTL &amp; Alamat</span><span class="m-val">${prof.ttl} • ${prof.alamat}</span></div>
     <div><span class="m-lbl">Waktu Unggah</span><span class="m-val">${sub.timestamp}</span></div>
-    <div><span class="m-lbl">Koordinat &amp; Presisi</span><span class="m-val">${bInfo ? bInfo.geoCoords.join(", ") : "-7.237, 112.738"} • ${sub.angleScore || "95%"}</span></div>
+    <div><span class="m-lbl">Titik Google Maps</span><span class="m-val"><a href="${gLink}" target="_blank" rel="noopener" style="color:#1d4ed8;text-decoration:none;">📍 ${bInfo ? bInfo.geoCoords.join(", ") : "-7.237, 112.738"} ↗</a></span></div>
   `;
 
   // Right side curation details
@@ -1214,8 +1435,10 @@ window.resetAdminDemo = function() {
   if (!confirm("Reset seluruh database moderasi ke kondisi awal simulasi?")) return;
   localStorage.removeItem("khs_admin_community");
   localStorage.removeItem("khs_admin_inspections");
+  localStorage.removeItem("khs_admin_tacb_schedules");
   adminState.communitySubmissions = JSON.parse(JSON.stringify(INITIAL_COMMUNITY_SUBMISSIONS));
   adminState.scheduledInspections = [];
+  adminState.tacbSchedules = {};
   saveAllData();
   renderAll();
   showAdminToast("🔄 Database moderasi telah direset ke pengaturan awal.");
@@ -1487,14 +1710,17 @@ function renderDailyDigest() {
             <strong>Ringkasan Harian:</strong> ${r.summary}
           </div>
 
-          <div class="digest-footer-action">
+          <div class="digest-footer-action" style="flex-direction:column;align-items:stretch;">
             ${isScheduled
-              ? `<div class="tacb-scheduled-badge">✓ Kunjungan Lapangan Tim TACB Sudah Dijadwalkan</div>`
+              ? renderAssignedTacbBox(b.id, b.name)
               : (r.needsTacbVisit
-                  ? `<button class="btn-mod ${r.status === "kritis" ? "reject" : "publish"}" style="width:100%;padding:9px 12px;" onclick="scheduleFieldInspection('${b.id}', '${b.name}')">📅 Jadwalkan Kunjungan Lapangan Tim TACB</button>`
-                  : `<button class="btn-mod inspect" style="width:100%;" onclick="scheduleFieldInspection('${b.id}', '${b.name}')">📋 Tambah ke Jadwal Monitoring Rutin</button>`
+                  ? `<button class="btn-mod ${r.status === "kritis" ? "reject" : "publish"}" style="width:100%;padding:9px 12px;" onclick="openTacbScheduleModal(['${b.id}'])">📅 Jadwalkan &amp; Pilih Tim TACB</button>`
+                  : `<button class="btn-mod inspect" style="width:100%;" onclick="openTacbScheduleModal(['${b.id}'])">📋 Jadwalkan Monitoring Rutin TACB</button>`
                 )
             }
+            <a class="btn-gmaps-sm" style="justify-content:center;padding:7px 10px;" href="${typeof getGoogleMapsDirUrl === 'function' ? getGoogleMapsDirUrl(b) : '#'}" target="_blank" rel="noopener">
+              📍 Buka Titik Lokasi Bangunan di Google Maps ↗
+            </a>
           </div>
         </div>
       </div>
@@ -1504,33 +1730,33 @@ function renderDailyDigest() {
 
 window.scheduleAllFlaggedTACB = function() {
   const { records } = getDailyDigestRecords();
-  let added = 0;
-  records.filter(r => r.needsTacbVisit).forEach(r => {
-    if (!adminState.scheduledInspections.includes(r.building.id)) {
-      adminState.scheduledInspections.push(r.building.id);
-      added++;
-    }
-  });
-  if (added > 0) {
-    saveAllData();
-    renderCriticalMonitoring();
-    renderDailyDigest();
-    showAdminToast(`📅 ${added} bangunan Rusak Sedang & Kritis berhasil masuk jadwal kunjungan lapangan Tim TACB!`);
+  const flaggedIds = records.filter(r => r.needsTacbVisit).map(r => r.building.id);
+  if (flaggedIds.length > 0) {
+    openTacbScheduleModal(flaggedIds);
   }
 };
 
 window.exportDailyDigestCSV = function() {
   const { meta, records } = getDailyDigestRecords();
   const rows = [
-    ["Tanggal", "No Pin", "Nama Bangunan", "Alamat", "Total Laporan Harian", "Bagus", "Rusak Ringan", "Rusak Sedang", "Kritis", "Status Konsensus Harian", "Tanda Kunjungan TACB", "Status Penjadwalan", "Ringkasan Harian"]
+    ["Tanggal", "No Pin", "Nama Bangunan", "Alamat", "Koordinat GPS", "Link Google Maps", "Total Laporan Harian", "Bagus", "Rusak Ringan", "Rusak Sedang", "Kritis", "Status Konsensus Harian", "Tanda Kunjungan TACB", "Status Penjadwalan", "Jadwal Kunjungan", "Anggota Tim TACB Ditugaskan", "Ringkasan Harian"]
   ];
   records.forEach(r => {
     const isScheduled = adminState.scheduledInspections.includes(r.building.id);
+    const sched = adminState.tacbSchedules[r.building.id];
+    const memberNames = sched && typeof TACB_MEMBERS !== "undefined"
+      ? sched.members.map(id => TACB_MEMBERS.find(m => m.id === id)?.fullLabel).filter(Boolean).join("; ")
+      : "-";
+    const schedTime = sched ? `${sched.date} ${sched.time} WIB` : "-";
+    const gLink = typeof getGoogleMapsPlaceUrl === "function" ? getGoogleMapsPlaceUrl(r.building) : "";
+
     rows.push([
       meta.dateLabel,
       r.building.number,
       r.building.name,
       r.building.street,
+      r.building.geoCoords.join(", "),
+      gLink,
       r.total,
       r.good,
       r.light,
@@ -1539,6 +1765,8 @@ window.exportDailyDigestCSV = function() {
       r.status.toUpperCase(),
       r.needsTacbVisit ? "WAJIB KUNJUNGAN TACB" : "PEMANTAUAN RUTIN",
       isScheduled ? "TERJADWAL" : "BELUM DIJADWALKAN",
+      schedTime,
+      memberNames,
       r.summary.replace(/"/g, '""')
     ]);
   });

@@ -625,3 +625,67 @@ const REDEEM_REWARDS = [
     terms: "Diskon 25% tanpa minimal transaksi (maks. potongan Rp 150.000). Berlaku di gerai SKG MERR maupun SKG Gedung Siola Jl. Tunjungan."
   }
 ];
+
+/**
+ * ANGGOTA TIM AHLI CAGAR BUDAYA (TACB) KOTA SURABAYA
+ */
+const TACB_MEMBERS = [
+  {
+    id: "retno",
+    name: "Retno Hastijanti",
+    position: "Ketua",
+    expertise: "Bidang Arsitektur",
+    fullLabel: "Retno Hastijanti — Ketua (Bidang Arsitektur)"
+  },
+  {
+    id: "purnawan",
+    name: "Purnawan Basundoro",
+    position: "Sekretaris",
+    expertise: "Sejarawan / Pengamat Budaya",
+    fullLabel: "Purnawan Basundoro — Sekretaris (Sejarawan / Pengamat Budaya)"
+  },
+  {
+    id: "handinoto",
+    name: "Handinoto",
+    position: "Anggota",
+    expertise: "Ahli Konstruksi / Sejarah Arsitektur",
+    fullLabel: "Handinoto — Anggota (Ahli Konstruksi / Sejarah Arsitektur)"
+  },
+  {
+    id: "missa",
+    name: "F.A. Missa Demettawati",
+    position: "Anggota",
+    expertise: "Arkeolog",
+    fullLabel: "F.A. Missa Demettawati — Anggota (Arkeolog)"
+  },
+  {
+    id: "sumarno",
+    name: "Sumarno",
+    position: "Anggota",
+    expertise: "Pengamat Budaya",
+    fullLabel: "Sumarno — Anggota (Pengamat Budaya)"
+  }
+];
+
+/**
+ * GOOGLE MAPS HELPERS UNTUK 15 TITIK CAGAR BUDAYA ZONA EROPA
+ */
+function getGoogleMapsPlaceUrl(building) {
+  if (!building || !building.geoCoords) return "https://www.google.com/maps/search/?api=1&query=Kota+Lama+Surabaya";
+  const [lat, lng] = building.geoCoords;
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function getGoogleMapsDirUrl(building) {
+  if (!building || !building.geoCoords) return "https://www.google.com/maps/dir/?api=1&destination=-7.2370,112.7386";
+  const [lat, lng] = building.geoCoords;
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
+function getGoogleMapsEmbedUrl(building) {
+  if (!building || !building.geoCoords) {
+    return "https://maps.google.com/maps?q=-7.2372,112.7380+(Zona+Eropa+Kota+Lama+Surabaya)&z=16&output=embed";
+  }
+  const [lat, lng] = building.geoCoords;
+  return `https://maps.google.com/maps?q=${lat},${lng}+(${encodeURIComponent(building.name)})&z=17&output=embed`;
+}

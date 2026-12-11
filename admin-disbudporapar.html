@@ -365,12 +365,33 @@
         </section>
 
         <!-- ==============================================================
-             VIEW 3: PEMANTAUAN KONDISI 15 BANGUNAN ZONA EROPA
+             VIEW 3: PEMANTAUAN KONDISI 15 BANGUNAN ZONA EROPA & GOOGLE MAPS
              ============================================================== -->
         <section class="admin-view" id="view-critical">
+          <!-- Interactive Google Maps Panel for all 15 Heritage Points -->
+          <div class="admin-gmaps-panel">
+            <div class="admin-gmaps-header">
+              <div>
+                <h4>🗺️ Peta Titik 15 Cagar Budaya Zona Eropa (Terhubung Google Maps)</h4>
+                <div style="font-size:11.5px;color:#d1fae5;" id="adminGmapsActiveLabel">Klik bangunan di sebelah kanan untuk memfokuskan peta atau membuka rute kunjungan lapangan Tim TACB</div>
+              </div>
+              <a class="btn-gov gold" id="adminGmapsOpenFullBtn" href="https://www.google.com/maps/search/?api=1&query=Kota+Lama+Surabaya+Zona+Eropa" target="_blank" rel="noopener" style="text-decoration:none;">
+                📍 Buka di Google Maps ↗
+              </a>
+            </div>
+            <div class="admin-gmaps-grid">
+              <div class="admin-gmaps-iframe-wrap">
+                <iframe id="adminGoogleMapIframe" title="Google Maps 15 Titik Cagar Budaya Zona Eropa" width="100%" height="100%" style="border:0;min-height:350px;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=-7.2366,112.7383+(Gedung+Internatio)&z=17&output=embed"></iframe>
+              </div>
+              <div class="admin-gmaps-list" id="adminGmapsList">
+                <!-- Populated by js/admin.js -->
+              </div>
+            </div>
+          </div>
+
           <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
-              <h3 style="font-family:var(--font-display);font-size:17px;color:var(--gov-primary);">Rekapitulasi Kondisi 15 Cagar Budaya Zona Eropa</h3>
+              <h3 style="font-family:var(--font-display);font-size:17px;color:var(--gov-primary);">Rekapitulasi Kondisi 15 Cagar Budaya &amp; Penugasan Tim TACB</h3>
               <p style="font-size:12.5px;color:var(--text-muted);">Diurutkan berdasarkan prioritas kerusakan untuk penjadwalan inspeksi lapangan Bidang Kebudayaan Disbudporapar.</p>
             </div>
           </div>
@@ -509,6 +530,58 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================
+       MODAL PENJADWALAN & PENUGASAN ANGGOTA TIM TACB KOTA SURABAYA
+       ================================================================== -->
+  <div class="modal-backdrop" id="tacbScheduleModalBackdrop">
+    <div class="tacb-modal-box">
+      <div class="inspect-modal-header">
+        <h3 id="tacbModalTitle">📅 Jadwalkan Kunjungan Lapangan Tim TACB</h3>
+        <button class="btn-close-modal" onclick="closeTacbScheduleModal()">✕</button>
+      </div>
+
+      <form class="tacb-modal-body" id="tacbScheduleForm">
+        <!-- Target Building Banner -->
+        <div id="tacbTargetBuildingInfo" style="background:var(--bg-subtle);border:1px solid var(--border-color);border-radius:12px;padding:12px 14px;margin-bottom:16px;">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Checklist 5 Anggota Tim TACB -->
+        <div class="admin-field">
+          <label>Pilih Anggota Tim Ahli Cagar Budaya (TACB) yang Ditugaskan:</label>
+          <div class="tacb-members-list" id="tacbMembersChecklist">
+            <!-- Populated from TACB_MEMBERS -->
+          </div>
+        </div>
+
+        <!-- Tanggal & Jam Kunjungan -->
+        <div class="admin-ttl-row" style="margin-bottom:13px;">
+          <div class="admin-field" style="margin-bottom:0;">
+            <label for="tacbVisitDate">Tanggal Kunjungan Lapangan</label>
+            <input type="date" id="tacbVisitDate" class="admin-input" required />
+          </div>
+          <div class="admin-field" style="margin-bottom:0;">
+            <label for="tacbVisitTime">Waktu Kunjungan (WIB)</label>
+            <input type="time" id="tacbVisitTime" class="admin-input" value="09:00" required />
+          </div>
+        </div>
+
+        <!-- Catatan Fokus Inspeksi -->
+        <div class="admin-field">
+          <label for="tacbVisitNotes">Fokus &amp; Catatan Inspeksi Lapangan</label>
+          <textarea id="tacbVisitNotes" class="admin-textarea" placeholder="Contoh: Cek keretakan struktur dinding bata sisi timur, ukur kelembapan plesteran, dan susun rekomendasi konservasi..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button type="submit" class="btn-admin-auth-submit" style="flex:1;">
+            📅 Simpan Jadwal &amp; Tugaskan Tim TACB
+          </button>
+          <button type="button" class="btn-gov" onclick="closeTacbScheduleModal()">Batal</button>
+        </div>
+      </form>
     </div>
   </div>
 

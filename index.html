@@ -219,18 +219,19 @@
               <div class="map-header-bar">
                 <div class="map-title-wrap">
                   <span>🗺️</span>
-                  <h3>Peta Interaktif Zona Eropa</h3>
+                  <h3>Peta Zona Eropa</h3>
                 </div>
                 <div class="map-mode-selector">
-                  <button class="map-mode-btn active" id="modePemkotBtn">Peta Direktori</button>
-                  <button class="map-mode-btn" id="modeLeafletBtn">Peta Satelit</button>
+                  <button class="map-mode-btn active" id="modePemkotBtn">Direktori</button>
+                  <button class="map-mode-btn" id="modeLeafletBtn">Titik GPS</button>
+                  <button class="map-mode-btn" id="modeGoogleBtn">📍 G-Maps</button>
                 </div>
               </div>
 
               <!-- Map Viewport -->
               <div class="map-viewport-wrapper" id="mapViewport">
                 <!-- Hint Instruction -->
-                <div class="map-instructions-hint">
+                <div class="map-instructions-hint" id="mapHintBadge">
                   <span class="pulse-dot"></span>
                   <span>Sentuh nomor pin bangunan untuk lapor</span>
                 </div>
@@ -242,11 +243,16 @@
                   <div id="mapPinsContainer"></div>
                 </div>
 
-                <!-- Leaflet Vector Map Viewport -->
+                <!-- Leaflet Vector Map Viewport (All 15 GPS Pins) -->
                 <div id="leafletMap"></div>
 
+                <!-- Google Maps Live Embed Viewport -->
+                <div id="googleMapWrap" style="display:none;width:100%;height:100%;position:absolute;inset:0;z-index:12;background:#e5e7eb;">
+                  <iframe id="googleMapIframe" title="Google Maps Titik Cagar Budaya Zona Eropa Surabaya" width="100%" height="100%" style="border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src=""></iframe>
+                </div>
+
                 <!-- Map Floating Zoom Controls -->
-                <div class="map-controls-float">
+                <div class="map-controls-float" id="mapZoomControls">
                   <button class="map-ctrl-btn" id="mapZoomIn" title="Perbesar Peta">+</button>
                   <button class="map-ctrl-btn" id="mapZoomOut" title="Perkecil Peta">−</button>
                   <button class="map-ctrl-btn" id="mapZoomReset" title="Reset Posisi">⟲</button>
@@ -256,6 +262,22 @@
               <!-- Building Quick Bottom Drawer -->
               <div class="building-quick-drawer" id="buildingQuickDrawer">
                 <!-- Injected dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- Daftar 15 Titik Koordinat Cagar Budaya Terhubung Google Maps -->
+            <div class="gmaps-directory-card">
+              <div class="gmaps-dir-header">
+                <div>
+                  <h4>📍 15 Titik Cagar Budaya Zona Eropa</h4>
+                  <p>Pilih bangunan untuk fokus di peta atau buka langsung di Google Maps</p>
+                </div>
+                <a class="btn-gmaps-zone" href="https://www.google.com/maps/search/?api=1&query=Kota+Lama+Surabaya+Zona+Eropa" target="_blank" rel="noopener">
+                  🗺️ Area Zona ↗
+                </a>
+              </div>
+              <div class="gmaps-points-list" id="gmapsPointsList">
+                <!-- Populated dynamically by js/app.js -->
               </div>
             </div>
           </div>

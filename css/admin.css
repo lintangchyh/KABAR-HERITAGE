@@ -1784,3 +1784,187 @@ html, body {
   background: rgba(239, 68, 68, 0.32);
   color: #ffffff;
 }
+
+/* ==========================================================================
+   ADMIN GOOGLE MAPS 15 TITIK PANEL & TACB TEAM ASSIGNMENT MODAL
+   ========================================================================== */
+.admin-gmaps-panel {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+}
+.admin-gmaps-header {
+  background: linear-gradient(135deg, var(--gov-primary) 0%, var(--gov-primary-light) 100%);
+  color: #ffffff;
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-gmaps-header h4 {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.admin-gmaps-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  min-height: 350px;
+}
+@media (max-width: 900px) {
+  .admin-gmaps-grid { grid-template-columns: 1fr; }
+}
+.admin-gmaps-iframe-wrap {
+  min-height: 350px;
+  background: #e5e7eb;
+  border-right: 1px solid var(--border-color);
+}
+.admin-gmaps-list {
+  max-height: 370px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.admin-gmap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #ece7db;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.admin-gmap-row:hover,
+.admin-gmap-row.active {
+  background: #ecfdf5;
+  border-color: var(--gov-primary);
+}
+.admin-gmap-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gov-primary);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.btn-gmaps-sm {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.btn-gmaps-sm:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* TACB Assignment Modal */
+.tacb-modal-box {
+  background: #ffffff;
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 600px;
+  max-height: 92vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+}
+.tacb-modal-body {
+  padding: 20px 22px;
+  overflow-y: auto;
+}
+.tacb-members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tacb-member-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tacb-member-option:hover {
+  border-color: var(--gov-primary);
+  background: #f0fdf4;
+}
+.tacb-member-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gov-primary);
+  flex-shrink: 0;
+}
+.tacb-member-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gov-primary);
+}
+.tacb-member-role {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+/* Assigned TACB Summary Box on Cards */
+.tacb-assigned-card {
+  background: #ecfdf5;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  color: #14532d;
+  width: 100%;
+}
+.tacb-assigned-card .tacb-date-line {
+  font-weight: 800;
+  color: #065f46;
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tacb-assigned-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.tacb-member-pill {
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}

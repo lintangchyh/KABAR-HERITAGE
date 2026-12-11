@@ -345,32 +345,98 @@ function initPemkotMap() {
     updateMapTransform();
   });
 
-  // Map Mode Toggle (Pemkot vs Leaflet)
+  // Map Mode Toggle (Pemkot vs Leaflet GPS vs Google Maps Embed)
   const modePemkotBtn = document.getElementById('modePemkotBtn');
   const modeLeafletBtn = document.getElementById('modeLeafletBtn');
+  const modeGoogleBtn = document.getElementById('modeGoogleBtn');
   const pemkotWrap = document.getElementById('mapCanvas');
   const leafletWrap = document.getElementById('leafletMap');
+  const googleWrap = document.getElementById('googleMapWrap');
+  const zoomCtrls = document.getElementById('mapZoomControls');
+  const hintBadge = document.getElementById('mapHintBadge');
 
-  modePemkotBtn?.addEventListener('click', () => {
-    state.mapMode = 'pemkot';
-    modePemkotBtn.classList.add('active');
-    modeLeafletBtn.classList.remove('active');
-    pemkotWrap.style.display = 'block';
-    leafletWrap.style.display = 'none';
-  });
+  function setMapMode(mode) {
+    state.mapMode = mode;
+    modePemkotBtn?.classList.toggle('active', mode === 'pemkot');
+    modeLeafletBtn?.classList.toggle('active', mode === 'leaflet');
+    modeGoogleBtn?.classList.toggle('active', mode === 'google');
 
-  modeLeafletBtn?.addEventListener('click', () => {
-    state.mapMode = 'leaflet';
-    modeLeafletBtn.classList.add('active');
-    modePemkotBtn.classList.remove('active');
-    pemkotWrap.style.display = 'none';
-    leafletWrap.style.display = 'block';
-    initLeafletMap();
-  });
+    if (pemkotWrap) pemkotWrap.style.display = mode === 'pemkot' ? 'block' : 'none';
+    if (leafletWrap) leafletWrap.style.display = mode === 'leaflet' ? 'block' : 'none';
+    if (googleWrap) googleWrap.style.display = mode === 'google' ? 'block' : 'none';
+    if (zoomCtrls) zoomCtrls.style.display = mode === 'pemkot' ? 'flex' : 'none';
+    if (hintBadge) hintBadge.style.display = mode === 'pemkot' ? 'flex' : 'none';
+
+    if (mode === 'leaflet') {
+      initLeafletMap();
+    } else if (mode === 'google') {
+      updateGoogleMapEmbed(state.selectedBuildingId);
+    }
+  }
+
+  modePemkotBtn?.addEventListener('click', () => setMapMode('pemkot'));
+  modeLeafletBtn?.addEventListener('click', () => setMapMode('leaflet'));
+  modeGoogleBtn?.addEventListener('click', () => setMapMode('google'));
+
+  // Render 15 Titik Cagar Budaya Google Maps List
+  renderGoogleMapsPointsList();
 
   // Select default building
   selectBuildingOnMap('internatio');
 }
+
+function updateGoogleMapEmbed(buildingId) {
+  const iframe = document.getElementById('googleMapIframe');
+  if (!iframe) return;
+  const b = HERITAGE_BUILDINGS.find(x => x.id === buildingId) || HERITAGE_BUILDINGS[0];
+  const url = typeof getGoogleMapsEmbedUrl === 'function'
+    ? getGoogleMapsEmbedUrl(b)
+    : `https://maps.google.com/maps?q=${b.geoCoords[0]},${b.geoCoords[1]}&z=17&output=embed`;
+  if (iframe.getAttribute('data-loaded-id') !== b.id) {
+    iframe.src = url;
+    iframe.setAttribute('data-loaded-id', b.id);
+  }
+}
+
+function renderGoogleMapsPointsList() {
+  const listEl = document.getElementById('gmapsPointsList');
+  if (!listEl) return;
+
+  const sorted = [...HERITAGE_BUILDINGS].sort((a, b) => parseInt(a.number, 10) - parseInt(b.number, 10));
+  listEl.innerHTML = sorted.map(b => {
+    const gUrl = typeof getGoogleMapsPlaceUrl === 'function'
+      ? getGoogleMapsPlaceUrl(b)
+      : `https://www.google.com/maps/search/?api=1&query=${b.geoCoords[0]},${b.geoCoords[1]}`;
+    const isActive = b.id === state.selectedBuildingId;
+    return `
+      <div class="gmaps-point-item ${isActive ? 'active' : ''}" id="gpoint-${b.id}" onclick="focusBuildingOnMap('${b.id}')">
+        <div class="gmaps-point-left">
+          <span class="gmaps-pin-num">${b.number}</span>
+          <div class="gmaps-point-info">
+            <div class="gmaps-point-name">${b.name}</div>
+            <div class="gmaps-point-coords">${b.geoCoords[0]}, ${b.geoCoords[1]} • ${b.street}</div>
+          </div>
+        </div>
+        <a class="btn-gmaps-go" href="${gUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation();" title="Buka titik lokasi di Google Maps">
+          📍 G-Maps ↗
+        </a>
+      </div>
+    `;
+  }).join('');
+}
+
+window.focusBuildingOnMap = function(buildingId) {
+  selectBuildingOnMap(buildingId);
+  const b = HERITAGE_BUILDINGS.find(x => x.id === buildingId);
+  if (!b) return;
+  if (state.mapMode === 'google') {
+    updateGoogleMapEmbed(buildingId);
+  } else if (state.mapMode === 'leaflet' && state.leafletMapInstance) {
+    state.leafletMapInstance.setView(b.geoCoords, 18, { animate: true });
+  }
+  // Scroll smoothly to map viewport inside app-content
+  document.getElementById('mapViewport')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
 
 function clampMapPan() {
   const viewport = document.getElementById('mapViewport');
@@ -398,6 +464,16 @@ function selectBuildingOnMap(buildingId) {
   document.querySelectorAll('.map-pin').forEach(pin => {
     pin.classList.toggle('active', pin.classList.contains(`pin-${buildingId}`));
   });
+  document.querySelectorAll('.gmaps-point-item').forEach(item => {
+    item.classList.toggle('active', item.id === `gpoint-${buildingId}`);
+  });
+  if (state.mapMode === 'google') {
+    updateGoogleMapEmbed(buildingId);
+  }
+
+  const gMapsUrl = typeof getGoogleMapsDirUrl === 'function'
+    ? getGoogleMapsDirUrl(b)
+    : `https://www.google.com/maps/dir/?api=1&destination=${b.geoCoords[0]},${b.geoCoords[1]}`;
 
   // Show Quick Drawer
   const drawer = document.getElementById('buildingQuickDrawer');
@@ -422,10 +498,13 @@ function selectBuildingOnMap(buildingId) {
     </div>
     <div class="drawer-actions">
       <button class="drawer-btn-report" onclick="openUploadForBuilding('${b.id}')">
-        <span>📷</span> Unggah Foto Kondisi Terkini
+        <span>📷</span> Unggah Foto
       </button>
+      <a class="btn-gmaps-drawer" href="${gMapsUrl}" target="_blank" rel="noopener" title="Buka rute Google Maps">
+        📍 G-Maps ↗
+      </a>
       <button class="drawer-btn-detail" onclick="openBuildingDetailModal('${b.id}')">
-        Detail Arsip
+        Arsip
       </button>
     </div>
   `;
@@ -472,14 +551,20 @@ function initLeafletMap() {
       iconAnchor: [13, 13]
     });
 
+    const gPlaceUrl = typeof getGoogleMapsPlaceUrl === 'function'
+      ? getGoogleMapsPlaceUrl(b)
+      : `https://www.google.com/maps/search/?api=1&query=${b.geoCoords[0]},${b.geoCoords[1]}`;
     const marker = L.marker(b.geoCoords, { icon: customIcon }).addTo(map);
     marker.bindPopup(`
-      <div style="font-family:sans-serif;max-width:200px;">
+      <div style="font-family:sans-serif;max-width:210px;">
         <img src="${b.photo}" style="width:100%;height:80px;object-fit:cover;border-radius:6px;margin-bottom:6px;" />
-        <strong style="font-size:13px;color:#1a4d2e;display:block;">${b.name}</strong>
+        <strong style="font-size:13px;color:#1a4d2e;display:block;">${b.number}. ${b.name}</strong>
         <span style="font-size:10px;color:#c1440e;font-style:italic;">${b.colonialName}</span>
-        <p style="font-size:11px;margin:6px 0;color:#475569;">${b.street}</p>
-        <button onclick="openUploadForBuilding('${b.id}')" style="background:#c1440e;color:#fff;border:none;padding:5px 8px;border-radius:4px;font-size:11px;font-weight:bold;cursor:pointer;width:100%;">📷 Lapor Kondisi</button>
+        <p style="font-size:11px;margin:4px 0 6px;color:#475569;">${b.street}</p>
+        <div style="display:flex;gap:5px;">
+          <button onclick="openUploadForBuilding('${b.id}')" style="flex:1;background:#c1440e;color:#fff;border:none;padding:5px 6px;border-radius:4px;font-size:10.5px;font-weight:bold;cursor:pointer;">📷 Lapor</button>
+          <a href="${gPlaceUrl}" target="_blank" rel="noopener" style="flex:1;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:5px 6px;border-radius:4px;font-size:10.5px;font-weight:bold;text-align:center;text-decoration:none;">📍 G-Maps ↗</a>
+        </div>
       </div>
     `);
   });
@@ -549,10 +634,13 @@ function renderCatalog(filter = 'all', searchQuery = '') {
 
         <div class="card-action-bar">
           <button class="btn-card-report" onclick="openUploadForBuilding('${b.id}')">
-            <span>📷</span> Laporkan Kondisi
+            <span>📷</span> Laporkan
           </button>
+          <a class="btn-gmaps-drawer" href="${typeof getGoogleMapsPlaceUrl === 'function' ? getGoogleMapsPlaceUrl(b) : 'https://www.google.com/maps/search/?api=1&query=' + b.geoCoords[0] + ',' + b.geoCoords[1]}" target="_blank" rel="noopener" style="padding:8px 10px;">
+            📍 G-Maps ↗
+          </a>
           <button class="btn-card-inspect" onclick="openBuildingDetailModal('${b.id}')">
-            Arsip Pemkot
+            Arsip
           </button>
         </div>
       </div>
@@ -1410,8 +1498,13 @@ window.openBuildingDetailModal = function(buildingId) {
       <div><strong>Tahun Pembangunan:</strong> ${b.year}</div>
       <div><strong>Biro Arsitek:</strong> ${b.architect}</div>
       <div><strong>Alamat Lokasi:</strong> ${b.street}</div>
+      <div><strong>Koordinat GPS:</strong> <span style="font-family:monospace;">${b.geoCoords[0]}, ${b.geoCoords[1]}</span></div>
       <div><strong>Status Pemantauan:</strong> <span class="${getCondClass(b.statusKondisiDefault)}" style="padding:2px 6px;border-radius:4px;font-weight:bold;">${b.statusLabel}</span></div>
     </div>
+
+    <a href="${typeof getGoogleMapsDirUrl === 'function' ? getGoogleMapsDirUrl(b) : 'https://www.google.com/maps/dir/?api=1&destination=' + b.geoCoords[0] + ',' + b.geoCoords[1]}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:10px;border-radius:10px;font-weight:700;font-size:12.5px;text-decoration:none;margin-bottom:14px;">
+      📍 Buka Titik Lokasi &amp; Rute di Google Maps ↗
+    </a>
 
     <div style="margin-bottom:14px;">
       <h4 style="font-size:13px;font-weight:bold;color:var(--primary-dark);margin-bottom:4px;">Catatan Sejarah Resmi Pemkot:</h4>
